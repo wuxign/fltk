@@ -48,10 +48,10 @@ bool table_frame_corners() {
   const auto top = capture(window, table.x(), table.y(), table.w(), 1);
   const auto bottom = capture(window, table.x(), table.y() + table.h() - 1, table.w(), 1);
   window.hide();
-  const auto solid = [](const Pixels& edge) {
-    return !edge.empty() && std::all_of(edge.begin(), edge.end(), [](unsigned char c) { return c < 180; });
-  };
-  return solid(top) && solid(bottom);
+  return top.size() == bottom.size() && top.size() > 24 &&
+         top.front() > 230 && bottom.front() > 230 &&
+         top[top.size() - 1] > 230 && bottom[bottom.size() - 1] > 230 &&
+         top[top.size() / 2] < 180 && bottom[bottom.size() / 2] < 180;
 }
 
 bool value_slider_frame_is_continuous() {

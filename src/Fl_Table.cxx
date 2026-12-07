@@ -549,12 +549,23 @@ void Fl_Table::_auto_drag_cb() {
   Recalculate the dimensions of the table, and affect any children.
   Internally, Fl_Group::resize() and init_sizes() are called.
 */
+namespace {
+bool modern_table_frame(Fl_Boxtype box) {
+  return Fl::is_scheme("modern") &&
+         (modern::standard_box(box) || box == FL_UP_FRAME || box == FL_DOWN_FRAME ||
+          box == FL_THIN_UP_FRAME || box == FL_THIN_DOWN_FRAME);
+}
+
+constexpr int table_frame_inset = 5;
+} // namespace
+
 void Fl_Table::recalc_dimensions() {
+  const bool modern_frame = modern_table_frame(box());
   // Recalc to* (Table Outer), ti* (Table Inner), wi* ( Widget Inner)
-  wix = ( x() + Fl::box_dx(box())); tox = wix; tix = tox + Fl::box_dx(table->box());
-  wiy = ( y() + Fl::box_dy(box())); toy = wiy; tiy = toy + Fl::box_dy(table->box());
-  wiw = ( w() - Fl::box_dw(box())); tow = wiw; tiw = tow - Fl::box_dw(table->box());
-  wih = ( h() - Fl::box_dh(box())); toh = wih; tih = toh - Fl::box_dh(table->box());
+  wix = ( x() + (modern_frame ? table_frame_inset : Fl::box_dx(box()))); tox = wix; tix = tox + Fl::box_dx(table->box());
+  wiy = ( y() + (modern_frame ? table_frame_inset : Fl::box_dy(box()))); toy = wiy; tiy = toy + Fl::box_dy(table->box());
+  wiw = ( w() - (modern_frame ? 2 * table_frame_inset : Fl::box_dw(box()))); tow = wiw; tiw = tow - Fl::box_dw(table->box());
+  wih = ( h() - (modern_frame ? 2 * table_frame_inset : Fl::box_dh(box()))); toh = wih; tih = toh - Fl::box_dh(table->box());
   // Trim window if headers enabled
   if ( col_header() ) {
     tiy += col_header_height(); toy += col_header_height();
@@ -1297,8 +1308,9 @@ void Fl_Table::set_selection(int row_top, int col_left, int row_bot, int col_rig
 */
 void Fl_Table::draw() {
     int scrollsize = _scrollbar_size ? _scrollbar_size : Fl::scrollbar_size();
-  // Check if scrollbar size changed
-  if ( ( vscrollbar && (scrollsize != vscrollbar->w()) ) ||
+  const int inset = modern_table_frame(box()) ? table_frame_inset : Fl::box_dx(box());
+  // Check if the frame inset or scrollbar size changed
+  if ( wix != x() + inset || ( vscrollbar && (scrollsize != vscrollbar->w()) ) ||
        ( hscrollbar && (scrollsize != hscrollbar->h()) ) ) {
     // handle size change, min/max, table dim's, etc
     table_resized();
@@ -1318,20 +1330,15 @@ void Fl_Table::draw() {
   }
   fl_pop_clip();
 
-  // The table clips cells and scrollbars to a rectangular content area.
-  // Match its outer frame to that geometry, including at the corners.
   const Fl_Boxtype outer_box = box();
-  const bool filled_box = modern::standard_box(outer_box);
-  if (Fl::is_scheme("modern") &&
-      (filled_box || outer_box == FL_UP_FRAME || outer_box == FL_DOWN_FRAME ||
-       outer_box == FL_THIN_UP_FRAME || outer_box == FL_THIN_DOWN_FRAME)) {
-    if (filled_box) {
-      fl_color(color());
-      fl_rectf(x(), y(), w(), h());
+  if (modern_table_frame(outer_box)) {
+    const Fl_Color edge = modern::outline(color());
+    if (modern::standard_box(outer_box)) {
+      modern::surface(x(), y(), w(), h(), color(), edge, modern::field_radius);
+    } else {
+      fl_color(edge);
+      fl_rounded_rect(x(), y(), w(), h(), modern::field_radius);
     }
-    fl_color(modern::outline(color()));
-    if (!modern::raster::rounded_rect(*fl_graphics_driver, x(), y(), w(), h(), 0, 1))
-      fl_rect(x(), y(), w(), h());
   } else {
     draw_box(outer_box, x(), y(), w(), h(), color());
   }

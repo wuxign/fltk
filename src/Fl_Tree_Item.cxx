@@ -1082,7 +1082,13 @@ void Fl_Tree_Item::draw(int X, int &Y, int W, Fl_Tree_Item *itemfocus,
         // Draw collapse icon
         if ( render && has_children() && prefs.showcollapse() ) {
           // Draw icon image
-          if ( is_open() ) {
+          const bool open = is_open();
+          if (Fl::is_scheme("modern") && !(open ? prefs.closeicon() : prefs.openicon())) {
+            modern::chevron(_collapse_xywh[0] + _collapse_xywh[2] / 2,
+                            _collapse_xywh[1] + _collapse_xywh[3] / 2,
+                            open ? FL_ORIENT_DOWN : FL_ORIENT_RIGHT,
+                            active ? drawfgcolor() : fl_inactive(drawfgcolor()), 3);
+          } else if (open) {
             if ( prefs.closeicon() ) {
               if ( active ) prefs.closeicon()->draw(icon_x, icon_y);
               else          prefs.closedeicon()->draw(icon_x, icon_y);
