@@ -7,7 +7,7 @@
       fl_color(surface);
       fl_rectf(0, 0, w(), h());
     }
-    modern::surface(0, 0, w(), h(), surface, modern::outline(surface, 0.24f), modern::panel_radius);
+    modern::surface(0, 0, w(), h(), surface, modern::outline(surface, 0.24f), popup_radius);
     int row = 0;
     for (const Fl_Menu_Item* item = menu->first(); item->text; item = item->next())
       drawentry(item, row++, 0);

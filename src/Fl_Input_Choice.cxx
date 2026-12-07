@@ -23,6 +23,7 @@
    Fl_Input_Choice widget . */
 
 #include <FL/Fl_Input_Choice.H>
+#include "modern/input_choice.H"
 
 #include <FL/fl_draw.H>
 #include <string.h>
@@ -134,6 +135,12 @@ Fl_Input_Choice::InputMenuButton::InputMenuButton(int x,int y,int w,int h,const 
 /** Draws the private menu button. */
 void Fl_Input_Choice::InputMenuButton::draw() {
   if (!box()) return;
+  auto* choice = dynamic_cast<Fl_Input_Choice*>(parent());
+  if (choice && modern::integrated_choice(*choice)) {
+    modern::chevron(x() + w() / 2, y() + h() / 2, FL_ORIENT_DOWN,
+                    active_r() ? labelcolor() : fl_inactive(labelcolor()));
+    return;
+  }
 
   // Draw box for default scheme only
   //    For all other schemes, let parent group's box show through
@@ -153,10 +160,14 @@ void Fl_Input_Choice::InputMenuButton::draw() {
 // Make pulldown menu appear under entire width of widget
 const Fl_Menu_Item* Fl_Input_Choice::InputMenuButton::popup() {
   menu_end();
-  redraw();
+  auto* choice = dynamic_cast<Fl_Input_Choice*>(parent());
+  const bool integrated = choice && modern::integrated_choice(*choice);
+  if (integrated) choice->redraw();
+  else redraw();
   Fl_Widget_Tracker mb(this);
   // Make menu appear under entire width of Fl_Input_Choice parent group
-  const Fl_Menu_Item *m = menu()->pulldown(parent()->x(), y(), parent()->w(), h(), 0, this);
+  const Fl_Menu_Item *m = menu()->pulldown(parent()->x(), integrated ? choice->y() : y(),
+                                           parent()->w(), integrated ? choice->h() : h(), 0, this);
   picked(m);
   if (mb.exists()) redraw();
   return m;
@@ -193,7 +204,9 @@ int Fl_Input_Choice::InputMenuButton::handle(int e) {
   case FL_FOCUS: /* FALLTHROUGH */
   case FL_UNFOCUS:
     if (box() && Fl::visible_focus()) {
-      redraw();
+      auto* choice = dynamic_cast<Fl_Input_Choice*>(parent());
+      if (choice && modern::integrated_choice(*choice)) choice->redraw();
+      else redraw();
       return 1;
     }
   default:
@@ -346,6 +359,10 @@ int Fl_Input_Choice::update_menubutton() {
 }
 
 void Fl_Input_Choice::draw() {
+  if (modern::integrated_choice(*this)) {
+#include "modern/input_choice.inc"
+    return;
+  }
   // This is copied from Fl_Choice::draw() and customized
   Fl_Boxtype btype = Fl::scheme() ? FL_UP_BOX           // non-default uses up box
                                   : FL_DOWN_BOX;        // default scheme uses down box

@@ -10,9 +10,11 @@
 #include <FL/Fl_Input_Choice.H>
 #include <FL/Fl_Light_Button.H>
 #include <FL/Fl_Menu_Button.H>
+#include <FL/Fl_Menu_Bar.H>
 #include <FL/fl_draw.H>
 #include <FL/platform.H>
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <vector>
@@ -40,6 +42,7 @@ struct Fixture {
   Fl_Menu_Button menu{214, 164, 152, 40, "Actions"};
   Fl_Button focus_target{214, 36, 150, 44, "Other control"};
   Fl_Input_Choice editable{214, 98, 152, 42};
+  Fl_Menu_Bar menu_bar{30, 218, 336, 32};
   Fl_Fill_Dial dial{398, 26, 130, 130};
   Fl_Clock_Output clock{415, 163, 96, 96};
 
@@ -52,6 +55,9 @@ struct Fixture {
     choice.value(0);
     menu.add("Overview|Design|Release");
     editable.add("Overview|Design|Release");
+    menu_bar.add("Project/More/Overview");
+    menu_bar.add("Project/More/Design");
+    menu_bar.add("Project/Close");
     dial.bounds(0, 100);
     dial.selection_color(fl_rgb_color(0, 108, 92));
     clock.type(FL_ROUND_CLOCK);
@@ -155,7 +161,7 @@ bool native_corners_clipped(Fl_Window& popup, int minimum) {
       !PtInRegion(region, 0, 0) && !PtInRegion(region, w - 1, 0) &&
       !PtInRegion(region, 0, h - 1) && !PtInRegion(region, w - 1, h - 1) &&
       PtInRegion(region, w / 2, 0) && PtInRegion(region, w / 2, h / 2);
-  if (clipped) {
+  if (clipped && minimum > 0) {
     const HDC dc = GetDC(hwnd);
     const int extent = int(12 * Fl::screen_scale(popup.screen_num()));
     clipped = dc != nullptr;
@@ -199,6 +205,55 @@ bool open_popup(Fl_Widget& widget, int minimum = 175) {
   Fl::remove_timeout(inspect_popup, &result);
   return result.painted;
 }
+
+bool input_choice_frame(Fixture& fixture) {
+  auto& choice = fixture.editable;
+  choice.color(fl_rgb_color(178, 192, 188));
+  choice.input()->color(FL_WHITE);
+  choice.redraw();
+  repaint();
+  const auto unfocused = capture(fixture.window, choice.x() + choice.w() / 2, choice.y(), 1, 1);
+  choice.menubutton()->take_focus();
+  repaint();
+  const auto focused = capture(fixture.window, choice.x() + choice.w() / 2, choice.y(), 1, 1);
+  const auto interior = capture(fixture.window, choice.x() + 12, choice.y() + 7, choice.w() - 24, 1);
+  fixture.focus_target.take_focus();
+  choice.color(FL_BACKGROUND2_COLOR);
+  return !unfocused.empty() && focused != unfocused && !interior.empty() &&
+      std::all_of(interior.begin(), interior.end(), [](unsigned char component) { return component == 255; });
+}
+
+bool menu_bar_popups(Fl_Menu_Bar& bar) {
+  bool clipped = false;
+  const auto inspect = [](void* data) {
+    repaint();
+    int clipped_windows = 0;
+    for (auto* window = Fl::first_window(); window; window = Fl::next_window(window))
+      if (window->shape() && native_corners_clipped(*window, 0)) ++clipped_windows;
+    *static_cast<bool*>(data) = clipped_windows >= 2;
+    if (auto* popup = Fl::grab()) {
+      Fl::e_keysym = FL_Escape;
+      Fl::e_state = 0;
+      popup->handle(FL_KEYBOARD);
+      Fl::awake();
+    }
+  };
+  const auto enter_submenu = [](void*) {
+    if (auto* popup = Fl::grab()) {
+      Fl::e_keysym = FL_Down;
+      Fl::e_state = 0;
+      popup->handle(FL_KEYBOARD);
+      Fl::awake();
+    }
+  };
+  Fl::add_timeout(0.08, enter_submenu);
+  Fl::add_timeout(0.2, inspect, &clipped);
+  const auto* menu = bar.menu();
+  menu->pulldown(bar.x(), bar.y(), bar.w(), bar.h(), menu, &bar, nullptr, 1);
+  Fl::remove_timeout(enter_submenu);
+  Fl::remove_timeout(inspect, &clipped);
+  return clipped;
+}
 } // namespace
 
 int main() {
@@ -219,6 +274,10 @@ int main() {
   const bool choice = open_popup(fixture.choice);
   const bool menu = open_popup(fixture.menu);
   const bool editable = open_popup(*fixture.editable.menubutton());
+  const bool frame = input_choice_frame(fixture);
+  const bool nested = menu_bar_popups(fixture.menu_bar);
+  if (!frame || !nested)
+    std::fprintf(stderr, "Input choice frame=%d, menu bar and nested popup corners=%d.\n", frame, nested);
   fixture.choice.color(fl_rgb_color(36, 59, 56));
   fixture.choice.textcolor(FL_WHITE);
   const bool dark = open_popup(fixture.choice, 24);
@@ -227,10 +286,12 @@ int main() {
   Fl::screen_scale(screen, 1.25f);
   Fl::check();
   const bool fractional = open_popup(fixture.choice, 24);
+  const bool fractional_nested = menu_bar_popups(fixture.menu_bar);
   Fl::screen_scale(screen, scale);
+  if (!fractional_nested) std::fputs("Nested popup corners failed at 125%.\n", stderr);
   if (!choice || !menu || !editable || !dark || !fractional)
     std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d 125%%=%d.\n",
                  choice, menu, editable, dark, fractional);
   return buttons && fill_dial && line_dial && dot_dial && clock &&
-         choice && menu && editable && dark && fractional ? 0 : 1;
+         choice && menu && editable && frame && nested && dark && fractional && fractional_nested ? 0 : 1;
 }

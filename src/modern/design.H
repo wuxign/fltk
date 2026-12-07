@@ -28,7 +28,6 @@ constexpr int check_browser_extra_width = 16;
 constexpr int scrollbar_width = 15;
 constexpr int popup_padding = 6;
 constexpr int popup_gap = 5;
-constexpr int popup_minimum_size = 2 * panel_radius;
 constexpr int popup_row_spacing = 17;
 constexpr int popup_extra_width = 54;
 constexpr int selection_radius = 6;

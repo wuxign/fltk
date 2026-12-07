@@ -58,7 +58,7 @@ static Fl_Menu_Item rmb_menu[] = {
   { NULL }
 };
 
-#include "modern/design.H"
+#include "modern/input_choice.H"
 
 #include "modern/input_geometry.inc"
 
@@ -67,6 +67,9 @@ void Fl_Input::draw() {
   Fl_Boxtype b = box();
   if (Fl::is_scheme("modern") && modern::standard_box(b) && w() > 28 && h() > 14) {
 #include "modern/input.inc"
+  } else if (modern::integrated_input(*this)) {
+    // The parent repaints the field before drawing this child.
+    clear_damage(damage() | FL_DAMAGE_ALL);
   } else if (damage() & FL_DAMAGE_ALL) draw_box(b, color());
   Fl_Input_::drawtext(x()+field_dx(*this), y()+Fl::box_dy(b),
                       w()-field_dw(*this), h()-Fl::box_dh(b));
@@ -591,14 +594,16 @@ int Fl_Input::handle(int event) {
   static Fl_Widget *dnd_save_focus = NULL;
   switch (event) {
     case FL_UNFOCUS:
-      if (Fl::is_scheme("modern")) redraw();
+      if (modern::integrated_input(*this)) parent()->redraw();
+      else if (Fl::is_scheme("modern")) redraw();
       if (Fl::screen_driver()->has_marked_text() && Fl::compose_state) {
         this->mark( this->insert_position() );
         fl_reset_spot();
       }
       break;
     case FL_FOCUS:
-      if (Fl::is_scheme("modern")) redraw();
+      if (modern::integrated_input(*this)) parent()->redraw();
+      else if (Fl::is_scheme("modern")) redraw();
       switch (Fl::event_key()) {
         case FL_Right:
           insert_position(0);

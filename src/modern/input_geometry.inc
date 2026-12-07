@@ -2,7 +2,8 @@
 
 namespace {
 bool padded_field(const Fl_Input& widget) {
-  return Fl::is_scheme("modern") && modern::standard_box(widget.box()) && widget.w() > 28;
+  return widget.w() > 28 && Fl::is_scheme("modern") &&
+         (modern::standard_box(widget.box()) || modern::integrated_input(widget));
 }
 
 int field_dx(const Fl_Input& widget) {

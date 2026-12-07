@@ -25,6 +25,7 @@
 #include <FL/Fl_Menu_Button.H>
 #include <FL/Fl_Bitmap.H>
 #include <FL/Fl_Device.H>
+#include <algorithm>
 #include <memory>
 #include <vector>
 #include "modern/design.H"
@@ -162,9 +163,11 @@ public:
   int drawn_selected;   // last redraw has this selected
   int shortcutWidth;
   bool modern_choice;
+  int popup_radius = 0;
   std::vector<uchar> popup_mask;
   std::unique_ptr<Fl_Bitmap> popup_shape;
   Fl_Color popup_surface() const {
+    if (!modern_choice) return button ? button->color() : color();
     return fl_contrast(FL_BLACK, button->color()) == FL_WHITE ? button->color() : FL_BACKGROUND2_COLOR;
   }
   menuwindow(const Fl_Menu_Item* m, int X, int Y, int W, int H,
@@ -484,7 +487,9 @@ menuwindow::menuwindow(const Fl_Menu_Item* m, int X, int Y, int Wp, int Hp,
     }
   }
   if (m) y(Y); else {y(Y-2); w(1); h(1);}
-  if (modern_choice && w() >= modern::popup_minimum_size && h() >= modern::popup_minimum_size) {
+  if (m && Fl::is_scheme("modern") &&
+      (modern_choice || modern::standard_box(box()) || box() == FL_FLAT_BOX) &&
+      w() >= 8 && h() >= 8) {
 #include "modern/menu_shape.inc"
   }
 
@@ -605,7 +610,7 @@ void menutitle::draw() {
 }
 
 void menuwindow::draw() {
-  if (modern_choice) {
+  if (popup_shape || modern_choice) {
     // This override bypasses Fl_Window::draw(), which normally installs
     // the native shape before painting.
     Fl_Window_Driver* driver = popup_shape && current() == this &&
