@@ -15,6 +15,7 @@
 //
 
 #include <FL/Fl.H>
+#include "modern/design.H"
 #include <FL/Fl_Slider.H>
 #include <FL/Fl_Fill_Slider.H>
 #include <FL/Fl_Hor_Slider.H>

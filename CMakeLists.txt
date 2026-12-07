@@ -233,7 +233,7 @@ configure_file(
 #######################################################################
 
 if(FLTK_BUILD_TEST)
-  if(WIN32)
+  if(WIN32 OR (FLTK_BACKEND_X11 AND HAVE_XRENDER AND NOT FLTK_USE_CAIRO))
     enable_testing()
   endif()
   add_subdirectory(test)

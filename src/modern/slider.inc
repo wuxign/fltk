@@ -35,13 +35,13 @@
       const int left = cx - diameter / 2, top = cy - diameter / 2;
       if (Fl::focus() == this && Fl::visible_focus() && visible_focus()) {
         fl_color(fl_color_average(accent, bg, 0.70f));
-        fl_arc(left - 2, top - 2, diameter + 4, diameter + 4, 0, 360);
+        modern::ring(left - 2, top - 2, diameter + 4);
       }
       fl_color(accent);
-      fl_pie(left, top, diameter, diameter, 0, 360);
+      modern::disk(left, top, diameter);
       if (Fl::pushed() != this && diameter >= 10) {
         fl_color(FL_BACKGROUND2_COLOR);
-        fl_pie(left + 2, top + 2, diameter - 4, diameter - 4, 0, 360);
+        modern::disk(left + 2, top + 2, diameter - 4);
       }
     } else if (Fl::focus() == this) {
       fl_draw_box_focus(FL_UP_BOX, X, Y, W, H, FL_BLACK, bg);

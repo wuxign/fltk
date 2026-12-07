@@ -6,9 +6,9 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Widget.H>
 #include <FL/fl_draw.H>
+#include "raster.H"
 
 class Fl_Button;
-class Fl_Graphics_Driver;
 
 namespace modern {
 
@@ -43,12 +43,15 @@ bool focused(const Fl_Widget& widget);
 bool standard_box(Fl_Boxtype box);
 void chevron(int x, int y, Fl_Orientation direction, Fl_Color color, int size = 4);
 void check(int x, int y, int side, Fl_Color color);
+void stroke_path(const raster::Point* points, std::size_t count, int width);
+void stroke_line(raster::Point from, raster::Point to, int width);
+void disk(int x, int y, int diameter);
+void ring(int x, int y, int diameter);
 void draw_browser_selection(int x, int y, int w, int h);
 void draw_box_focus(int x, int y, int w, int h, Fl_Color fg, Fl_Color bg);
 void draw_hue_marker(int x, int y);
 void draw_value_marker(int x, int y, int w);
 Fl_Color button_color(const Fl_Button& button);
-void smooth_round_box(Fl_Graphics_Driver& driver, bool fill, int x, int y, int w, int h, int radius);
 void install_boxes();
 
 } // namespace modern

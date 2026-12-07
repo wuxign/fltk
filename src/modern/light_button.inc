@@ -26,13 +26,13 @@
     if (toggle) {
       const int thumb = size - 6;
       fl_color(active_r() && value() ? fl_contrast(FL_WHITE, fill) : FL_WHITE);
-      fl_pie(left + (value() ? width - thumb - 3 : 3), top + 3, thumb, thumb, 0, 360);
+      modern::disk(left + (value() ? width - thumb - 3 : 3), top + 3, thumb);
     } else if (value()) {
       const Fl_Color mark = fl_contrast(FL_WHITE, fill);
       fl_color(active_r() ? mark : fl_color_average(mark, fill, 0.56f));
       if (round) {
         const int dot = size / 2 - 1;
-        fl_pie(left + (size - dot) / 2, top + (size - dot) / 2, dot, dot, 0, 360);
+        modern::disk(left + (size - dot) / 2, top + (size - dot) / 2, dot);
       } else {
         modern::check(left, top, size, fl_color());
       }

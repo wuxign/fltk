@@ -18,6 +18,10 @@
 #	FL_VERSION (x.y.z), FL_ABI_VERSION (x.y.0), and FL_DSO_VERSION (x.y)
 
 CPPFILES = \
+	modern/button.cxx \
+	modern/design.cxx \
+	modern/rounded.cxx \
+	modern/theme.cxx \
 	Fl.cxx \
 	Fl_Adjuster.cxx \
 	Fl_Bitmap.cxx \

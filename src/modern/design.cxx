@@ -1,6 +1,7 @@
 // This file is distributed under the terms in the FLTK COPYING file.
 
 #include "design.H"
+#include <FL/Fl_Graphics_Driver.H>
 #include <algorithm>
 
 namespace modern {
@@ -45,25 +46,54 @@ bool standard_box(Fl_Boxtype box) {
 void chevron(int x, int y, Fl_Orientation direction, Fl_Color color, int size) {
   const int tip = (size + 1) / 2;
   fl_color(color);
-  fl_line_style(FL_SOLID | FL_CAP_ROUND | FL_JOIN_ROUND, 2);
+  const double cx = x, cy = y;
   if (direction == FL_ORIENT_LEFT || direction == FL_ORIENT_RIGHT) {
     const int d = direction == FL_ORIENT_LEFT ? -tip : tip;
-    fl_line(x - d, y - size, x + d, y, x - d, y + size);
+    const raster::Point points[] = {{cx - d, cy - size}, {cx + d, cy}, {cx - d, cy + size}};
+    stroke_path(points, 3, 2);
   } else {
     const int d = direction == FL_ORIENT_UP ? -tip : tip;
-    fl_line(x - size, y - d, x, y + d, x + size, y - d);
+    const raster::Point points[] = {{cx - size, cy - d}, {cx, cy + d}, {cx + size, cy - d}};
+    stroke_path(points, 3, 2);
   }
-  fl_line_style(0);
 }
 
 void check(int x, int y, int side, Fl_Color color) {
   if (side < 8) return;
   fl_color(color);
   const int inset = side > 14 ? 4 : 2;
-  fl_line_style(FL_SOLID | FL_CAP_ROUND | FL_JOIN_ROUND, 2);
-  fl_line(x + inset, y + side / 2, x + side / 2 - 1, y + side - inset - 1,
-          x + side - inset, y + inset);
+  const double left = x, top = y;
+  const raster::Point points[] = {{left + inset, top + side / 2},
+                                  {left + side / 2 - 1, top + side - inset - 1},
+                                  {left + side - inset, top + inset}};
+  stroke_path(points, 3, 2);
+}
+
+void stroke_path(const raster::Point* points, std::size_t count, int width) {
+  if (raster::polyline(*fl_graphics_driver, points, count, width)) return;
+  fl_line_style(FL_SOLID | FL_CAP_ROUND | FL_JOIN_ROUND, width);
+  if (count == 3)
+    fl_line(int(points[0].x), int(points[0].y), int(points[1].x), int(points[1].y),
+            int(points[2].x), int(points[2].y));
+  else
+    for (std::size_t i = 1; i < count; ++i)
+      fl_line(int(points[i-1].x), int(points[i-1].y), int(points[i].x), int(points[i].y));
   fl_line_style(0);
+}
+
+void stroke_line(raster::Point from, raster::Point to, int width) {
+  const raster::Point points[] = {from, to};
+  stroke_path(points, 2, width);
+}
+
+void disk(int x, int y, int diameter) {
+  if (!raster::circle(*fl_graphics_driver, x, y, diameter))
+    fl_pie(x, y, diameter, diameter, 0, 360);
+}
+
+void ring(int x, int y, int diameter) {
+  if (!raster::circle(*fl_graphics_driver, x, y, diameter, 1))
+    fl_arc(x, y, diameter, diameter, 0, 360);
 }
 
 void draw_browser_selection(int x, int y, int w, int h) {
@@ -83,9 +113,9 @@ void draw_box_focus(int x, int y, int w, int h, Fl_Color fg, Fl_Color bg) {
 void draw_hue_marker(int x, int y) {
   const int left = x - 3, top = y - 3;
   fl_color(FL_BLACK);
-  fl_arc(left, top, 12, 12, 0, 360);
+  ring(left, top, 12);
   fl_color(FL_WHITE);
-  fl_arc(left + 1, top + 1, 10, 10, 0, 360);
+  ring(left + 1, top + 1, 10);
 }
 
 void draw_value_marker(int x, int y, int w) {
