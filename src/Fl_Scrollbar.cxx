@@ -16,6 +16,7 @@
 
 
 #include <FL/Fl.H>
+#include <FL/Fl_Group.H>
 #include <FL/Fl_Scrollbar.H>
 #include <FL/fl_draw.H>
 #include <math.h>
@@ -67,10 +68,12 @@ int Fl_Scrollbar::handle(int event) {
   int X=x(); int Y=y(); int W=w(); int H=h();
 
   // adjust slider area to be inside the arrow buttons:
-  if (horizontal()) {
-    if (W >= 3*H) {X += H; W -= 2*H;}
-  } else {
-    if (H >= 3*W) {Y += W; H -= 2*W;}
+  if (!Fl::is_scheme("modern")) {
+    if (horizontal()) {
+      if (W >= 3*H) {X += H; W -= 2*H;}
+    } else {
+      if (H >= 3*W) {Y += W; H -= 2*W;}
+    }
   }
 
   // which widget part is highlighted?
@@ -105,6 +108,7 @@ int Fl_Scrollbar::handle(int event) {
   switch (event) {
   case FL_ENTER:
   case FL_LEAVE:
+    if (Fl::is_scheme("modern")) redraw();
     return 1;
   case FL_RELEASE:
       damage(FL_DAMAGE_ALL);
@@ -196,6 +200,34 @@ int Fl_Scrollbar::handle(int event) {
 }
 
 void Fl_Scrollbar::draw() {
+  if (Fl::is_scheme("modern")) {
+    const bool hor = horizontal();
+    const int span = hor ? w() : h(), cross = hor ? h() : w();
+    if (span <= 0 || cross <= 0) return;
+    const Fl_Color bg = color() != FL_DARK2 ? color() :
+                        parent() && !parent()->as_window() ? parent()->color() : FL_BACKGROUND2_COLOR;
+    const bool active = active_r() && (Fl::pushed() == this || Fl::belowmouse() == this);
+    const Fl_Color thumb = fl_color_average(fl_contrast(FL_FOREGROUND_COLOR, bg), bg,
+                                            active ? 0.54f : 0.35f);
+    const int minimum_size = cross / 2 + 1;
+    int extent = int(slider_size() * span + 0.5);
+    if (extent < minimum_size) extent = minimum_size;
+    if (extent > span) extent = span;
+    const double range = maximum() - minimum();
+    const double value_fraction = range == 0 ? 0.5 : (value() - minimum()) / range;
+    const int travel = span - extent;
+    const int position = value_fraction <= 0 ? 0 : value_fraction >= 1 ? travel :
+                         int(value_fraction * travel + 0.5);
+    const int thickness = cross > 10 ? (active ? 8 : 6) : cross;
+    const int offset = (cross - thickness) / 2;
+    fl_color(bg);
+    fl_rectf(x(), y(), w(), h());
+    fl_color(thumb);
+    fl_rounded_rectf(x() + (hor ? position : offset), y() + (hor ? offset : position),
+                     hor ? extent : thickness, hor ? thickness : extent,
+                     (extent < thickness ? extent : thickness) / 2);
+    return;
+  }
   if (damage() & FL_DAMAGE_ALL) draw_box();
   int X = x() + Fl::box_dx(box());
   int Y = y() + Fl::box_dy(box());
