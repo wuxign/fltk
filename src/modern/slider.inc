@@ -31,11 +31,12 @@
                        hor ? length : thickness, hor ? thickness : length, radius);
     }
     if (!filled) {
-      const int diameter = cross < 16 ? cross : 16;
+      const int available = S < cross ? S : cross;
+      const int diameter = available >= 12 ? (available < 20 ? available - 4 : 16) : available;
       const int cx = hor ? X + length : X + W / 2;
       const int cy = hor ? Y + H / 2 : Y + length;
       const int left = cx - diameter / 2, top = cy - diameter / 2;
-      if (Fl::focus() == this && Fl::visible_focus() && visible_focus()) {
+      if (available >= 12 && modern::focused(*this)) {
         fl_color(fl_color_average(accent, bg, 0.70f));
         modern::ring(left - 2, top - 2, diameter + 4);
       }

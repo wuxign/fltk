@@ -5,6 +5,7 @@
 
 #include "design.H"
 #include <FL/Fl_Input_Choice.H>
+#include <FL/Fl_Spinner.H>
 
 namespace modern {
 
@@ -16,9 +17,14 @@ inline bool integrated_choice(Fl_Input_Choice& choice) {
 }
 
 inline bool integrated_input(const Fl_Input& input) {
-  if (input.box() != FL_FLAT_BOX || !Fl::is_scheme("modern")) return false;
-  auto* choice = dynamic_cast<Fl_Input_Choice*>(input.parent());
-  return choice && choice->input() == &input && integrated_choice(*choice);
+  if (!Fl::is_scheme("modern")) return false;
+  if (input.box() == FL_FLAT_BOX) {
+    auto* choice = dynamic_cast<Fl_Input_Choice*>(input.parent());
+    return choice && choice->input() == &input && integrated_choice(*choice);
+  }
+  if (!standard_box(input.box())) return false;
+  auto* spinner = dynamic_cast<Fl_Spinner*>(input.parent());
+  return spinner && spinner->w() > 40 && spinner->h() > 20 && spinner->child(0) == &input;
 }
 
 } // namespace modern

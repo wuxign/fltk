@@ -65,11 +65,11 @@ static Fl_Menu_Item rmb_menu[] = {
 void Fl_Input::draw() {
   if (input_type() == FL_HIDDEN_INPUT) return;
   Fl_Boxtype b = box();
-  if (Fl::is_scheme("modern") && modern::standard_box(b) && w() > 28 && h() > 14) {
-#include "modern/input.inc"
-  } else if (modern::integrated_input(*this)) {
+  if (modern::integrated_input(*this)) {
     // The parent repaints the field before drawing this child.
     clear_damage(damage() | FL_DAMAGE_ALL);
+  } else if (Fl::is_scheme("modern") && modern::standard_box(b) && w() > 28 && h() > 14) {
+#include "modern/input.inc"
   } else if (damage() & FL_DAMAGE_ALL) draw_box(b, color());
   Fl_Input_::drawtext(x()+field_dx(*this), y()+Fl::box_dy(b),
                       w()-field_dw(*this), h()-Fl::box_dh(b));

@@ -5,10 +5,7 @@
     modern::surface(x(), y(), w(), h(), face, edge, modern::field_radius);
     const int column = up_button_.x();
     fl_push_clip(x() + 3, y() + 3, column - x() - 6, h() - 6);
-    const Fl_Boxtype original = input_.box();
-    input_.box(FL_UP_BOX);
     draw_child(input_);
-    input_.box(original);
     fl_pop_clip();
     for (Fl_Button* step : {&up_button_, &down_button_}) {
       const Fl_Color icon = active_r() ? labelcolor() : fl_inactive(labelcolor());

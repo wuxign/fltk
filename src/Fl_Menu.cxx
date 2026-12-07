@@ -330,7 +330,9 @@ void Fl_Menu_Item::draw(int x, int y, int w, int h, const Fl_Menu_* m,
       check_color = FL_SELECTION_COLOR;
     check_color = fl_contrast(check_color, FL_BACKGROUND2_COLOR);
 
-    if (flags & FL_MENU_RADIO) {
+    if (Fl::is_scheme("modern") && W >= 8) {
+#include "modern/menu_indicator.inc"
+    } else if (flags & FL_MENU_RADIO) {
 
       fl_draw_box(FL_ROUND_DOWN_BOX, x+2, y+d, W, W, FL_BACKGROUND2_COLOR);
       if (value()) {
