@@ -1,10 +1,11 @@
 // This file is distributed under the terms in the FLTK COPYING file.
 
-#include "modern_design.inc"
+#include "design.H"
+#include <FL/Fl_Button.H>
 
-namespace {
+namespace modern {
 
-Fl_Color modern_button_color(const Fl_Button& button) {
+Fl_Color button_color(const Fl_Button& button) {
   const Fl_Color base = button.color();
   if (!button.value()) {
     return button.active_r() && button.box() && Fl::belowmouse() == &button
@@ -15,4 +16,4 @@ Fl_Color modern_button_color(const Fl_Button& button) {
   return modern::mix(base, button.selection_color(), Fl::pushed() == &button ? 0.24f : 0.16f);
 }
 
-} // namespace
+} // namespace modern

@@ -24,20 +24,13 @@
 Fl_Menu_Button* Fl_Menu_Button::pressed_menu_button_ = NULL;
 
 
-#include "modern_design.inc"
+#include "modern/design.H"
 
 void Fl_Menu_Button::draw() {
   if (!box() || type()) return;
 
   if (Fl::is_scheme("modern") && modern::standard_box(box()) && w() > 36 && h() > 16) {
-    const Fl_Color color_value = active_r() ? color() : fl_inactive(color());
-    const Fl_Color surface = pressed_menu_button_ == this
-                              ? modern::mix(color_value, labelcolor(), 0.075f) : color_value;
-    modern::surface(x(), y(), w(), h(), surface, modern::outline(surface), modern::field_radius);
-    draw_label(x() + modern::field_padding, y(), w() - 32 - modern::field_padding, h());
-    modern::chevron(x() + w() - 16, y() + h() / 2, FL_ORIENT_DOWN,
-                    active_r() ? labelcolor() : fl_inactive(labelcolor()));
-    if (modern::focused(*this)) modern::focus(x(), y(), w(), h(), surface, modern::field_radius);
+#include "modern/menu_button.inc"
     return;
   }
   // calculate position and size of virtual "arrow box" (choice button)

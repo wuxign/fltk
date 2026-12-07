@@ -1,5 +1,6 @@
 //
 
+#include "modern/design.H"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -921,8 +922,6 @@ Fl_Color Fl_Tree_Item::drawbgcolor() const {
 ///          horizontal scrollbar's size).
 /// \version 1.3.3 ABI feature
 ///
-#include "modern_design.inc"
-
 int Fl_Tree_Item::draw_item_content(int render) {
   Fl_Color fg = drawfgcolor();
   Fl_Color bg = drawbgcolor();
@@ -932,7 +931,7 @@ int Fl_Tree_Item::draw_item_content(int render) {
   if ( render && (bg != tree()->color() || is_selected()) ) {
     if ( is_selected() ) {                      // Selected? Use selectbox() style
       if (Fl::is_scheme("modern")) {
-        modern::fill(label_x(), label_y() + 1, label_w(), label_h() - 2, bg, 6);
+#include "modern/tree.inc"
       } else fl_draw_box(prefs.selectbox(),
                   label_x(), label_y(), label_w(), label_h(), bg);
     } else {                                    // Not Selected? use plain filled rectangle

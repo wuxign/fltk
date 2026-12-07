@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include <FL/Fl.H>
+#include "modern/design.H"
 #include <FL/Fl_Widget.H>
 #include <FL/Fl_Browser_.H>
 #include <FL/fl_draw.H>
@@ -401,8 +402,8 @@ J1:
     if ((damage()&(FL_DAMAGE_SCROLL|FL_DAMAGE_ALL)) || l == redraw1 || l == redraw2) {
       if (item_selected(l)) {
         fl_color(active_r() ? selection_color() : fl_inactive(selection_color()));
-        if (Fl::is_scheme("modern") && W > 8 && hh > 8)
-          fl_rounded_rectf(X + 2, yy + Y + 1, W - 4, hh - 2, 4);
+        if (modern && W > 8 && hh > 8)
+          modern::draw_browser_selection(X, yy + Y, W, hh);
         else
           fl_rectf(X, yy+Y, W, hh);
       } else if (!(damage()&FL_DAMAGE_ALL)) {

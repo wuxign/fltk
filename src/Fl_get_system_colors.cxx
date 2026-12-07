@@ -32,7 +32,7 @@
 #include <FL/Fl_Pixmap.H>
 #include <FL/Fl_Tiled_Image.H>
 #include "tile.xpm"
-#include "modern_theme.inc"
+#include "modern/design.H"
 
 /**
     Changes fl_color(FL_BACKGROUND_COLOR) to the given color,
@@ -384,7 +384,7 @@ int Fl::reload_scheme() {
   // then don't change the labeltype or assign another image. Will that
   // fix it?
 
-  if (is_scheme("modern")) modern_boxes();
+  if (is_scheme("modern")) modern::install_boxes();
 
   for (win = first_window(); win; win = next_window(win)) {
     win->labeltype(scheme_bg_ ? FL_NORMAL_LABEL : FL_NO_LABEL);

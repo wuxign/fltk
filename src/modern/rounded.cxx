@@ -1,11 +1,13 @@
 // This file is distributed under the terms in the FLTK COPYING file.
 
+#include "design.H"
+#include <FL/Fl_Graphics_Driver.H>
 #include <algorithm>
 #include <cmath>
 #include <vector>
 #include <FL/Fl_RGB_Image.H>
 
-namespace {
+namespace modern {
 
 // Keep solid regions on the normal rectangle path. Only the corners require
 // alpha masks, so the amount of raster work does not depend on panel size.
@@ -57,4 +59,4 @@ void smooth_round_box(Fl_Graphics_Driver& driver, bool fill,
   }
 }
 
-} // namespace
+} // namespace modern

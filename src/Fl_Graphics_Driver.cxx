@@ -17,6 +17,7 @@
 /** \file Fl_Graphics_Driver.cxx
 \brief Implementation of class Fl_Graphics_Driver.
 */
+#include "modern/design.H"
 #include <config.h> // for HAVE_GL
 #include <FL/Fl_Graphics_Driver.H>
 /** Points to the driver that currently receives all graphics requests */
@@ -511,13 +512,11 @@ void Fl_Graphics_Driver::rect(int x, int y, int w, int h) {}
 /** see fl_rectf() */
 void Fl_Graphics_Driver::rectf(int x, int y, int w, int h) {}
 
-#include "modern_rounded.inc"
-
 void Fl_Graphics_Driver::_rbox(int fill, int x, int y, int w, int h, int r) {
   if (Fl::is_scheme("modern")) {
     if (w <= 0 || h <= 0) return;
     if (can_do_alpha_blending()) {
-      smooth_round_box(*this, fill != 0, x, y, w, h, r);
+      modern::smooth_round_box(*this, fill != 0, x, y, w, h, r);
       return;
     }
   }

@@ -15,6 +15,7 @@
 //
 
 #include <FL/Fl.H>
+#include "modern/design.H"
 #include <FL/Fl_Color_Chooser.H>
 #include <FL/fl_draw.H>
 #include <FL/math.h>
@@ -325,11 +326,7 @@ void Flcc_HueBox::draw() {
   if (w1>0 && h1>0) {
     fl_push_clip(x1,yy1,w1,h1);
     if (modern) {
-      const int left = x1 + X - 3, top = yy1 + Y - 3;
-      fl_color(FL_BLACK);
-      fl_arc(left, top, 12, 12, 0, 360);
-      fl_color(FL_WHITE);
-      fl_arc(left + 1, top + 1, 10, 10, 0, 360);
+      modern::draw_hue_marker(x1 + X, yy1 + Y);
     } else {
       draw_box(FL_UP_BOX,x1+X,yy1+Y,6,6,Fl::focus() == this ? FL_FOREGROUND_COLOR : FL_GRAY);
     }
@@ -403,10 +400,7 @@ void Flcc_ValueBox::draw() {
   int Y = int((1-c->value()) * (h1-6));
   if (Y < 0) Y = 0; else if (Y > h1-6) Y = h1-6;
   if (modern && w1 > 4 && h1 > 6) {
-    fl_color(FL_BLACK);
-    fl_rounded_rectf(x1, yy1 + Y, w1, 6, 3);
-    fl_color(FL_WHITE);
-    fl_rounded_rectf(x1 + 1, yy1 + Y + 1, w1 - 2, 4, 2);
+    modern::draw_value_marker(x1, yy1 + Y, w1);
   } else {
     draw_box(FL_UP_BOX,x1,yy1+Y,w1,6,Fl::focus() == this ? FL_FOREGROUND_COLOR : FL_GRAY);
   }

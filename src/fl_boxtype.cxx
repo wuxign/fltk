@@ -24,7 +24,7 @@
 // linked in if not used.
 
 #include <FL/Fl.H>
-#include <algorithm>
+#include "modern/design.H"
 #include <FL/Fl_Widget.H>
 #include <FL/fl_draw.H>
 #include <config.h>
@@ -488,13 +488,7 @@ void fl_draw_box_focus(Fl_Boxtype bt, int x, int y, int w, int h, Fl_Color fg, F
     return;
   }
   if (Fl::is_scheme("modern")) {
-    if (w > 4 && h > 4) {
-      const Fl_Color old = fl_color();
-      fl_color(fl_color_average(fl_contrast(fg, bg), bg, 0.70f));
-      const int radius = (std::min)(4, (std::min)(w - 4, h - 4) / 2);
-      fl_rounded_rect(x + 2, y + 2, w - 4, h - 4, radius);
-      fl_color(old);
-    }
+    modern::draw_box_focus(x, y, w, h, fg, bg);
     return;
   }
   switch (bt) {

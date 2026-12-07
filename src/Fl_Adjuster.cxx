@@ -29,7 +29,7 @@ static Fl_Bitmap slowarrow(slowarrow_bits, slowarrow_width, slowarrow_height);
 // changing the value does not change the appearance:
 void Fl_Adjuster::value_damage() {}
 
-#include "modern_design.inc"
+#include "modern/design.H"
 
 void Fl_Adjuster::draw() {
   int dx, dy, W, H;
@@ -41,17 +41,7 @@ void Fl_Adjuster::draw() {
     dy = H = h()/3;
   }
   if (Fl::is_scheme("modern") && W >= 18 && H >= 18) {
-    const Fl_Color fill = active_r() ? FL_BACKGROUND2_COLOR : fl_inactive(FL_BACKGROUND2_COLOR);
-    const char* speeds[]{"100x", "10x", "1x"};
-    for (int i = 0; i < 3; ++i) {
-      const int left = x() + dx * i, top = y() + dy * (2 - i);
-      const Fl_Color face = drag == i + 1 ? modern::mix(fill, modern::accent(), 0.16f) : fill;
-      modern::surface(left + 2, top, W - 4, H, face, modern::outline(face), modern::field_radius);
-      fl_color(fl_contrast(FL_FOREGROUND_COLOR, face));
-      fl_font(labelfont(), labelsize());
-      fl_draw(speeds[i], left, top, W, H, FL_ALIGN_CENTER);
-    }
-    if (modern::focused(*this)) modern::focus(x(), y(), w(), h(), fill, modern::field_radius);
+#include "modern/adjuster.inc"
     return;
   }
   draw_box(drag==1?FL_DOWN_BOX:box(), x(),  y()+2*dy, W, H, color());

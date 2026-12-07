@@ -27,11 +27,8 @@
 #include <FL/Fl_Device.H>
 #include <memory>
 #include <vector>
-#include "modern_design.inc"
+#include "modern/design.H"
 
-// Modern choice rendering. These dimensions are shared by drawing and hit testing.
-static const int choice_popup_padding = 6;
-static const int choice_popup_gap = 5;
 #include "Fl_Screen_Driver.H"
 #include "Fl_Window_Driver.H"
 #include <FL/Fl_Menu_Window.H>
@@ -417,7 +414,7 @@ menuwindow::menuwindow(const Fl_Menu_Item* m, int X, int Y, int Wp, int Hp,
   if (m) for (; m->text; m = m->next()) {
     int hh;
     int w1 = m->measure(&hh, button);
-    const int row_height = hh + (modern_choice ? 17 : Fl::menu_linespacing());
+    const int row_height = hh + (modern_choice ? modern::popup_row_spacing : Fl::menu_linespacing());
     if (row_height > itemheight) itemheight = row_height;
     if (m->flags&(FL_SUBMENU|FL_SUBMENU_POINTER))
       w1 += FL_NORMAL_SIZE;
@@ -445,7 +442,7 @@ menuwindow::menuwindow(const Fl_Menu_Item* m, int X, int Y, int Wp, int Hp,
   shortcutWidth = hotKeysw;
   if (selected >= 0 && !Wp) X -= W/2;
   int BW = Fl::box_dx(box());
-  W += hotKeysw + hotModsw + (modern_choice ? 54 : 2*BW+7);
+  W += hotKeysw + hotModsw + (modern_choice ? modern::popup_extra_width : 2*BW+7);
   if (Wp > W) W = Wp;
   if (Wtitle > W) W = Wtitle;
 
@@ -457,12 +454,7 @@ menuwindow::menuwindow(const Fl_Menu_Item* m, int X, int Y, int Wp, int Hp,
   x(X); w(W);
   h((numitems ? itemheight*numitems-4 : 0)+2*BW+3);
   if (modern_choice) {
-    h(itemheight * numitems + 2 * choice_popup_padding);
-    const int below = ty + Hp + choice_popup_gap;
-    const int above = ty - h() - choice_popup_gap;
-    Y = below;
-    if (below + h() > scr_y + scr_h && ty - scr_y > scr_y + scr_h - below)
-      Y = above < scr_y ? scr_y : above;
+#include "modern/menu_placement.inc"
   } else if (selected >= 0) {
     Y = Y+(Hp-itemheight)/2-selected*itemheight-BW;
   } else {
@@ -492,23 +484,8 @@ menuwindow::menuwindow(const Fl_Menu_Item* m, int X, int Y, int Wp, int Hp,
     }
   }
   if (m) y(Y); else {y(Y-2); w(1); h(1);}
-  if (modern_choice && w() >= 24 && h() >= 24) {
-    constexpr int radius = modern::panel_radius;
-    const int stride = (w() + 7) / 8;
-    popup_mask.assign(static_cast<size_t>(stride) * h(), 255);
-    for (int row = 0; row < radius; ++row) {
-      for (int column = 0; column < radius; ++column) {
-        const double dx = radius - column - 0.5;
-        const double dy = radius - row - 0.5;
-        if (dx * dx + dy * dy <= radius * radius) continue;
-        for (int edge : {row, h() - 1 - row}) {
-          for (int side : {column, w() - 1 - column})
-            popup_mask[edge * stride + side / 8] &= ~(1 << (side % 8));
-        }
-      }
-    }
-    popup_shape.reset(new Fl_Bitmap(popup_mask.data(), w(), h()));
-    shape(*popup_shape);
+  if (modern_choice && w() >= modern::popup_minimum_size && h() >= modern::popup_minimum_size) {
+#include "modern/menu_shape.inc"
   }
 
   if (t) {
@@ -540,7 +517,7 @@ void menuwindow::position(int X, int Y) {
 // scroll so item i is visible on screen
 void menuwindow::autoscroll(int n) {
   int scr_y, scr_h;
-  int Y = y() + (modern_choice ? choice_popup_padding : Fl::box_dx(box())+2) + n*itemheight;
+  int Y = y() + (modern_choice ? modern::popup_padding : Fl::box_dx(box())+2) + n*itemheight;
 
   int xx, ww;
   Fl_Window_Driver::driver(this)->menu_window_area(xx, scr_y, ww, scr_h, this->screen_num());
@@ -571,24 +548,7 @@ void menuwindow::drawentry(const Fl_Menu_Item* m, int n, int eraseit) {
   int hh = itemheight - Fl::menu_linespacing();
 
   if (modern_choice) {
-    xx = choice_popup_padding + 7;
-    ww = w() - xx - choice_popup_padding - 24;
-    yy = choice_popup_padding + n * itemheight;
-    hh = itemheight;
-    const Fl_Color surface = popup_surface();
-    Fl_Color row_background = surface;
-    if (n == selected) {
-      row_background = modern::mix(surface, button->selection_color(), 0.15f);
-      modern::fill(choice_popup_padding, yy + 1, w() - 2 * choice_popup_padding, hh - 2, row_background, 6);
-    }
-    Fl_Menu_Item item = *m;
-    const Fl_Color text = item.labelcolor_ ? Fl_Color(item.labelcolor_) : button->textcolor();
-    item.labelcolor(fl_contrast(text, row_background));
-    item.draw(xx, yy, ww, hh, button, 0);
-    if (m == button->mvalue() && !m->submenu() && !m->shortcut_) {
-      const Fl_Color check = fl_contrast(button->selection_color(), row_background);
-      modern::check(w() - 24, yy + (hh - 12) / 2, 12, check);
-    }
+#include "modern/menu_row.inc"
   } else if (eraseit && n != selected) {
     fl_push_clip(xx+1, yy-(Fl::menu_linespacing()-2)/2, ww-2, hh+(Fl::menu_linespacing()-2));
     draw_box(box(), 0, 0, w(), h(), button ? button->color() : color());
@@ -646,18 +606,7 @@ void menutitle::draw() {
 
 void menuwindow::draw() {
   if (modern_choice) {
-    const Fl_Color surface = popup_surface();
-    // A native popup has its own backing store. Prime it before AA so edge
-    // pixels inside the shaped region never blend against unpainted black.
-    if (Fl_Display_Device::display_device()->is_current()) {
-      fl_color(surface);
-      fl_rectf(0, 0, w(), h());
-    }
-    modern::surface(0, 0, w(), h(), surface, modern::outline(surface, 0.24f), modern::panel_radius);
-    int row = 0;
-    for (const Fl_Menu_Item* item = menu->first(); item->text; item = item->next())
-      drawentry(item, row++, 0);
-    drawn_selected = selected;
+#include "modern/menu_popup.inc"
     return;
   }
   if (damage() != FL_DAMAGE_CHILD) {    // complete redraw
@@ -707,9 +656,9 @@ int menuwindow::find_selected(int mx, int my) {
     return n;
   }
   if (mx < Fl::box_dx(box()) || mx >= w()) return -1;
-  const int top = modern_choice ? choice_popup_padding : Fl::box_dx(box()) + 1;
-  if (modern_choice && (my < top || mx < choice_popup_padding ||
-                       mx >= w() - choice_popup_padding)) return -1;
+  const int top = modern_choice ? modern::popup_padding : Fl::box_dx(box()) + 1;
+  if (modern_choice && (my < top || mx < modern::popup_padding ||
+                       mx >= w() - modern::popup_padding)) return -1;
   int n = (my - top) / itemheight;
   if (n < 0 || n>=numitems) return -1;
   return n;

@@ -14,6 +14,7 @@
 //     https://www.fltk.org/bugs.php
 //
 
+#include "modern/design.H"
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Group.H>
@@ -65,31 +66,15 @@ void Fl_Button::setonly() { // set this radio button on, turn others off
   }
 }
 
-#include "modern_button.inc"
-
 void Fl_Button::draw() {
   if (type() == FL_HIDDEN_BUTTON) return;
-  const Fl_Color col = Fl::is_scheme("modern") ? modern_button_color(*this) :
+  const Fl_Color col = Fl::is_scheme("modern") ? modern::button_color(*this) :
                        (value() ? selection_color() : color());
   Fl_Boxtype bt = value() ? (down_box()?down_box():fl_down(box())) : box();
   if (Fl::is_scheme("modern") && !compact_ &&
       (modern::standard_box(box()) || box() == FL_FLAT_BOX) &&
       (!down_box() || modern::standard_box(down_box()))) {
-    const Fl_Color face = active_r() ? col : fl_inactive(col);
-    if (box() == FL_FLAT_BOX)
-      modern::fill(x(), y(), w(), h(), face, modern::field_radius);
-    else
-      modern::surface(x(), y(), w(), h(), face, modern::outline(face), modern::field_radius);
-    draw_backdrop();
-    if (labeltype() == FL_NORMAL_LABEL) {
-      const Fl_Color original = labelcolor();
-      labelcolor(fl_contrast(original, face));
-      draw_label();
-      labelcolor(original);
-    } else {
-      draw_label();
-    }
-    if (modern::focused(*this)) modern::focus(x(), y(), w(), h(), face, modern::field_radius);
+#include "modern/button.inc"
     return;
   }
   if (compact_ && parent()) {

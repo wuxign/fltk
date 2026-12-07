@@ -58,32 +58,15 @@ static Fl_Menu_Item rmb_menu[] = {
   { NULL }
 };
 
-#include "modern_design.inc"
+#include "modern/design.H"
 
-namespace {
-bool padded_field(const Fl_Input& widget) {
-  return Fl::is_scheme("modern") && modern::standard_box(widget.box()) && widget.w() > 28;
-}
-
-int field_dx(const Fl_Input& widget) {
-  if (!padded_field(widget)) return Fl::box_dx(widget.box());
-  return widget.w() < 76 ? 5 : modern::field_padding;
-}
-int field_dw(const Fl_Input& widget) {
-  return padded_field(widget) ? 2 * field_dx(widget) : Fl::box_dw(widget.box());
-}
-} // namespace
+#include "modern/input_geometry.inc"
 
 void Fl_Input::draw() {
   if (input_type() == FL_HIDDEN_INPUT) return;
   Fl_Boxtype b = box();
   if (Fl::is_scheme("modern") && modern::standard_box(b) && w() > 28 && h() > 14) {
-    const Fl_Color fill = active_r() ? color() : fl_inactive(color());
-    const bool focus = modern::focused(*this);
-    modern::surface(x(), y(), w(), h(), fill,
-                    focus ? fl_contrast(modern::accent(), fill) : modern::outline(fill),
-                    modern::field_radius);
-    clear_damage(damage() | FL_DAMAGE_ALL);
+#include "modern/input.inc"
   } else if (damage() & FL_DAMAGE_ALL) draw_box(b, color());
   Fl_Input_::drawtext(x()+field_dx(*this), y()+Fl::box_dy(b),
                       w()-field_dw(*this), h()-Fl::box_dh(b));
