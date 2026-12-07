@@ -96,7 +96,7 @@ void *Fl_Check_Browser::item_prev(void *l) const {
 }
 
 int Fl_Check_Browser::item_height(void *) const {
-  return textsize() + 2;
+  return textsize() + (Fl::is_scheme("modern") ? 12 : 2);
 }
 
 const char *Fl_Check_Browser::item_text(void *item) const {
@@ -173,8 +173,10 @@ void Fl_Check_Browser::item_swap(void *a, void *b) {
 
 int Fl_Check_Browser::item_width(void *v) const {
   fl_font(textfont(), textsize());
-  return int(fl_width(((cb_item *)v)->text)) + CHECK_SIZE + 8;
+  return int(fl_width(((cb_item *)v)->text)) + CHECK_SIZE + (Fl::is_scheme("modern") ? 16 : 8);
 }
+
+#include "modern_design.inc"
 
 void Fl_Check_Browser::item_draw(void *v, int X, int Y, int, int H) const {
   Y += (H - item_height(v)) / 2;
@@ -185,6 +187,24 @@ void Fl_Check_Browser::item_draw(void *v, int X, int Y, int, int H) const {
   int cy = Y + (tsize + 1 - CHECK_SIZE) / 2;
   X += 2;
 
+  if (Fl::is_scheme("modern")) {
+    const int side = CHECK_SIZE + 2;
+    const int left = X + 6, top = Y + (item_height(v) - side) / 2;
+    Fl_Color accent = FL_SELECTION_COLOR;
+    if (!active_r()) accent = fl_inactive(accent);
+    fl_color(i->checked ? accent : FL_BACKGROUND2_COLOR);
+    fl_rounded_rectf(left, top, side, side, 3);
+    if (i->checked) {
+      modern::check(left, top, side, fl_contrast(FL_WHITE, accent));
+    } else {
+      fl_color(fl_color_average(col, FL_BACKGROUND2_COLOR, 0.50f));
+      fl_rounded_rect(left, top, side, side, 3);
+    }
+    fl_font(textfont(), tsize);
+    fl_color(i->selected ? fl_contrast(col, selection_color()) : col);
+    fl_draw(s, left + side + 8, Y + (item_height(v) - fl_height()) / 2 + fl_height() - fl_descent());
+    return;
+  }
   // draw the check mark box (always)
   fl_color(active_r() ? FL_FOREGROUND_COLOR : fl_inactive(FL_FOREGROUND_COLOR));
   fl_loop(X, cy, X, cy + CHECK_SIZE,

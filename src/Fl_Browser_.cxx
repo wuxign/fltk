@@ -332,10 +332,11 @@ void Fl_Browser_::draw() {
   int full_height_ = full_height();
   int X, Y, W, H; bbox(X, Y, W, H);
   int dont_repeat = 0;
+  const bool modern = Fl::is_scheme("modern");
+  const Fl_Boxtype background = box() ? box() : modern ? FL_UP_BOX : FL_DOWN_BOX;
 J1:
   if (damage() & FL_DAMAGE_ALL) { // redraw the box if full redraw
-    Fl_Boxtype b = box() ? box() : FL_DOWN_BOX;
-    draw_box(b, x(), y(), w(), h(), color());
+    draw_box(background, x(), y(), w(), h(), color());
     drawsquare = 1;
   }
   // see if scrollbar needs to be switched on/off:
@@ -400,15 +401,18 @@ J1:
     if ((damage()&(FL_DAMAGE_SCROLL|FL_DAMAGE_ALL)) || l == redraw1 || l == redraw2) {
       if (item_selected(l)) {
         fl_color(active_r() ? selection_color() : fl_inactive(selection_color()));
-        fl_rectf(X, yy+Y, W, hh);
+        if (Fl::is_scheme("modern") && W > 8 && hh > 8)
+          fl_rounded_rectf(X + 2, yy + Y + 1, W - 4, hh - 2, 4);
+        else
+          fl_rectf(X, yy+Y, W, hh);
       } else if (!(damage()&FL_DAMAGE_ALL)) {
         fl_push_clip(X, yy+Y, W, hh);
-        draw_box(box() ? box() : FL_DOWN_BOX, x(), y(), w(), h(), color());
+        draw_box(background, x(), y(), w(), h(), color());
         fl_pop_clip();
       }
       item_draw(l, X-hposition_, yy+Y, W+hposition_, hh);
       if (l == selection_ && Fl::focus() == this) {
-        draw_box(FL_BORDER_FRAME, X, yy+Y, W, hh, color());
+        if (!modern) draw_box(FL_BORDER_FRAME, X, yy+Y, W, hh, color());
         draw_focus(FL_NO_BOX, X, yy+Y, W+1, hh+1);
       }
       int ww = item_width(l);
@@ -419,7 +423,7 @@ J1:
   // erase the area below last line:
   if (!(damage()&FL_DAMAGE_ALL) && yy < H) {
     fl_push_clip(X, yy+Y, W, H-yy);
-    draw_box(box() ? box() : FL_DOWN_BOX, x(), y(), w(), h(), color());
+    draw_box(background, x(), y(), w(), h(), color());
     fl_pop_clip();
   }
   fl_pop_clip();
