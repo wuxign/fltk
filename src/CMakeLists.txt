@@ -31,7 +31,7 @@ endmacro(fl_check_required_file WARN FILENAME)
 set(CPPFILES
   modern/button.cxx
   modern/design.cxx
-  modern/rounded.cxx
+  modern/raster.cxx
   modern/theme.cxx
   Fl.cxx
   Fl_Adjuster.cxx
