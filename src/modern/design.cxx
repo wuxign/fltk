@@ -45,16 +45,17 @@ bool standard_box(Fl_Boxtype box) {
 
 void chevron(int x, int y, Fl_Orientation direction, Fl_Color color, int size) {
   const int tip = (size + 1) / 2;
+  const int width = size <= 2 ? 1 : 2;
   fl_color(color);
   const double cx = x, cy = y;
   if (direction == FL_ORIENT_LEFT || direction == FL_ORIENT_RIGHT) {
     const int d = direction == FL_ORIENT_LEFT ? -tip : tip;
     const raster::Point points[] = {{cx - d, cy - size}, {cx + d, cy}, {cx - d, cy + size}};
-    stroke_path(points, 3, 2);
+    stroke_path(points, 3, width);
   } else {
     const int d = direction == FL_ORIENT_UP ? -tip : tip;
     const raster::Point points[] = {{cx - size, cy - d}, {cx, cy + d}, {cx + size, cy - d}};
-    stroke_path(points, 3, 2);
+    stroke_path(points, 3, width);
   }
 }
 
@@ -66,7 +67,7 @@ void check(int x, int y, int side, Fl_Color color) {
   const raster::Point points[] = {{left + inset, top + side / 2},
                                   {left + side / 2 - 1, top + side - inset - 1},
                                   {left + side - inset, top + inset}};
-  stroke_path(points, 3, 2);
+  stroke_path(points, 3, side < 12 ? 1 : 2);
 }
 
 void stroke_path(const raster::Point* points, std::size_t count, int width) {

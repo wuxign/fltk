@@ -39,22 +39,31 @@ bool save(const char* prefix, float scale, const Fl_RGB_Image& image) {
   return std::fclose(file) == 0 && ok;
 }
 
-bool quality(float scale, const char* prefix) {
+std::unique_ptr<Fl_Image_Surface> scaled_surface(int w, int h, float scale) {
 #if defined(FLTK_USE_WAYLAND)
   auto& display = Fl_Graphics_Driver::default_driver();
   const float previous_scale = display.scale();
   display.scale(scale);
-  Fl_Image_Surface surface(width, height, 1);
+  std::unique_ptr<Fl_Image_Surface> surface(new Fl_Image_Surface(w, h, 1));
   display.scale(previous_scale);
+  return surface;
 #else
-  Fl_Image_Surface surface(edge(width, scale), edge(height, scale));
+  return std::unique_ptr<Fl_Image_Surface>(new Fl_Image_Surface(edge(w, scale), edge(h, scale)));
 #endif
-  Fl_Surface_Device::push_current(&surface);
-  auto& driver = *fl_graphics_driver;
+}
+
+void set_test_scale(Fl_Graphics_Driver& driver, float scale) {
   driver.scale(scale);
   // Xlib builds without Xft disable user zoom. Force the coordinate
   // mapping on this test surface so the compositor is still exercised.
   if (driver.scale() != scale) driver.Fl_Graphics_Driver::scale(scale);
+}
+
+bool quality(float scale, const char* prefix) {
+  const auto surface = scaled_surface(width, height, scale);
+  Fl_Surface_Device::push_current(surface.get());
+  auto& driver = *fl_graphics_driver;
+  set_test_scale(driver, scale);
   fl_color(FL_WHITE);
   fl_rectf(0, 0, width, height);
   fl_color(FL_BLACK);
@@ -71,9 +80,8 @@ bool quality(float scale, const char* prefix) {
   fl_rectf(176, 101, 32, 12);
   fl_pop_clip();
   const bool preserved = driver.scale() == scale && fl_color() == FL_BLACK;
-  driver.scale(1);
-  if (driver.scale() != 1) driver.Fl_Graphics_Driver::scale(1);
-  std::unique_ptr<Fl_RGB_Image> image(surface.image());
+  set_test_scale(driver, 1);
+  std::unique_ptr<Fl_RGB_Image> image(surface->image());
   Fl_Surface_Device::pop_current();
   if (!image || !image->array) return false;
   if (prefix && !save(prefix, scale, *image)) return false;
@@ -149,6 +157,136 @@ bool cache_and_classic() {
          animated.misses == uncached.misses + 1 &&
          classic.hits == animated.hits && classic.misses == animated.misses;
 }
+
+bool fine_coverage() {
+  Fl_Image_Surface surface(112, 48);
+  Fl_Surface_Device::push_current(&surface);
+  auto& driver = *fl_graphics_driver;
+  fl_color(FL_WHITE);
+  fl_rectf(0, 0, 112, 48);
+  fl_color(FL_BLACK);
+  bool ok = line(driver, {8, 10.5}, {46, 10.5}, 0.25);
+  ok &= line(driver, {8, 16}, {46, 16}, 0.25);
+  ok &= circle(driver, 60, 10, 1);
+  ok &= ellipse(driver, 70, 10, 5, 1);
+  ok &= rounded_rect(driver, 82, 10, 24, 32, 3, 5);
+  std::unique_ptr<Fl_RGB_Image> image(surface.image());
+  Fl_Surface_Device::pop_current();
+  if (!ok || !image || !image->array) return false;
+  const auto matches = [&](int x, int y, int expected) {
+    return std::abs(red(*image, x, y) - expected) <= 3;
+  };
+  return matches(22, 10, 191) && matches(22, 9, 255) &&
+         matches(22, 15, 223) && matches(22, 16, 223) &&
+         matches(60, 10, 55) && matches(72, 10, 0) &&
+         matches(84, 23, 0) && matches(92, 23, 255);
+}
+
+bool fill_and_stroke_keys() {
+  constexpr float factor = 0.5f;
+  const auto surface = scaled_surface(104, 44, factor);
+  Fl_Surface_Device::push_current(surface.get());
+  auto& driver = *fl_graphics_driver;
+  set_test_scale(driver, factor);
+  fl_color(FL_WHITE);
+  fl_rectf(0, 0, 104, 44);
+  fl_color(FL_BLACK);
+  const auto start = cache_stats();
+  bool ok = rounded_rect(driver, 2, 2, 32, 32, 8);
+  const auto filled = cache_stats();
+  ok &= rounded_rect(driver, 36, 2, 32, 32, 8, 1);
+  ok &= rounded_rect(driver, 70, 2, 32, 32, 8);
+  const auto finished = cache_stats();
+  set_test_scale(driver, 1);
+  std::unique_ptr<Fl_RGB_Image> image(surface->image());
+  Fl_Surface_Device::pop_current();
+  if (!ok || !image || !image->array) return false;
+  // The old snapped stroke could share a fill key or lose a side at
+  // 50%. Check both the empty interior and the two fractional edges.
+  return filled.misses - start.misses <= 1 && filled.hits - start.hits >= 3 &&
+         finished.misses > filled.misses &&
+         red(*image, 3, 3) < 16 && red(*image, 20, 3) > 248 && red(*image, 37, 3) < 16 &&
+         std::abs(red(*image, 25, 1) - 127) < 4 &&
+         std::abs(red(*image, 25, 16) - 127) < 4;
+}
+
+bool large_shapes(const char* prefix) {
+  Fl_Image_Surface surface(1120, 716);
+  Fl_Surface_Device::push_current(&surface);
+  auto& driver = *fl_graphics_driver;
+  fl_color(FL_WHITE);
+  fl_rectf(0, 0, 1120, 716);
+  fl_color(FL_BLACK);
+  bool ok = ellipse(driver, 10, 10, 1040, 124);
+  ok &= arc(driver, 12, 146, 610, -20, 200, 3, true);
+  ok &= rounded_rect(driver, 620, 140, 1040, 1040, 520, 3);
+  ok &= line(driver, {10, 700.5}, {610, 700.5}, 0.5);
+  fl_push_clip(870, 290, 35, 24);
+  // An enormous offscreen shape is still cheap with a small visible clip.
+  ok &= circle(driver, -4500, -4670, 10000);
+  fl_pop_clip();
+  const bool limited = !ellipse(driver, -4500, -4500, 10000, 10000);
+  std::unique_ptr<Fl_RGB_Image> image(surface.image());
+  Fl_Surface_Device::pop_current();
+  if (!ok || !limited || !image || !image->array) return false;
+  if (prefix) {
+    const std::string name = std::string(prefix) + "-large";
+    if (!save(name.c_str(), 1, *image)) return false;
+  }
+  for (int x = 11; x < 1049; ++x)
+    if (red(*image, x, 72) > 8) return false;
+  for (int x = 12; x < 609; ++x)
+    if (std::abs(red(*image, x, 700) - 127) > 3 || red(*image, x, 701) < 248) return false;
+  return red(*image, 317, 147) < 16 && red(*image, 317, 449) > 248 &&
+         red(*image, 620, 659) < 24 && red(*image, 632, 659) > 248 &&
+         red(*image, 880, 300) < 16 && red(*image, 850, 300) > 248;
+}
+
+bool fractional_tiles() {
+  constexpr float scale = 1.25f;
+  const auto surface = scaled_surface(640, 70, scale);
+  Fl_Surface_Device::push_current(surface.get());
+  auto& driver = *fl_graphics_driver;
+  set_test_scale(driver, scale);
+  fl_color(FL_WHITE);
+  fl_rectf(0, 0, 640, 70);
+  fl_color(FL_BLACK);
+  const bool drawn = line(driver, {-37, 26}, {620, 26}, 0.6);
+  set_test_scale(driver, 1);
+  std::unique_ptr<Fl_RGB_Image> image(surface->image());
+  Fl_Surface_Device::pop_current();
+  if (!drawn || !image || !image->array) return false;
+  const int row = edge(26, scale);
+  for (int x = 5; x < edge(618, scale); ++x)
+    if (std::abs(red(*image, x, row) - 64) > 3 || red(*image, x, row + 1) < 248) return false;
+  return true;
+}
+
+void icon_benchmark() {
+  Fl_Image_Surface surface(140, 140);
+  Fl_Surface_Device::push_current(&surface);
+  auto& driver = *fl_graphics_driver;
+  fl_color(FL_BLACK);
+  const auto draw = [&](bool varying) {
+    const auto before = cache_stats();
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 256; ++i) {
+      const double angle = varying ? i + 30.0 : 210.0;
+      arc(driver, 16, 16, 52, -20, angle, 2, !varying);
+      const Point glyph[] = {{90, 25}, {93, 29 + (varying ? i / 64.0 : 0)}, {100, 21}};
+      polyline(driver, glyph, 3, 0.75);
+    }
+    const auto end = cache_stats();
+    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - start).count();
+    std::printf("256 arc/glyph pairs (%s): %lld us, %zu hits, %zu masks generated\n",
+                varying ? "varying" : "repeated", static_cast<long long>(us),
+                end.hits - before.hits, end.misses - before.misses);
+  };
+  draw(false);
+  draw(true);
+  Fl_Surface_Device::pop_current();
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -170,5 +308,18 @@ int main(int argc, char** argv) {
     std::fputs("Mask cache or classic scheme isolation failed\n", stderr);
     ok = false;
   }
+  if (!fine_coverage()) {
+    std::fputs("Hairline, tiny icon, or wide outline coverage failed\n", stderr);
+    ok = false;
+  }
+  if (!fill_and_stroke_keys()) {
+    std::fputs("Filled and outlined corner masks were not isolated at 50%\n", stderr);
+    ok = false;
+  }
+  if (!large_shapes(argc > 1 ? argv[1] : nullptr) || !fractional_tiles()) {
+    std::fputs("Large primitive tiling, clipping, or resource limit failed\n", stderr);
+    ok = false;
+  }
+  icon_benchmark();
   return ok ? 0 : 1;
 }
