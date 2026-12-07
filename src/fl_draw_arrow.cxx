@@ -23,6 +23,7 @@
 #include <FL/fl_draw.H>
 #include <FL/fl_utf8.h>
 #include "fl_oxy.h"
+#include "modern_design.inc"
 
 // Debug mode: if you design a widget or want to check its layout,
 // then enable one or both flags of DEBUG_ARROW (below) so you can
@@ -99,6 +100,11 @@ static int fl_draw_arrow_single(Fl_Rect r, Fl_Orientation o, Fl_Color col, int d
   // Note 2: In the future we may use more specific arrow types if needed and
   //   integrate arrow drawing in Fl_Scheme_* classes.
 
+  if (Fl::is_scheme("modern") && r.w() >= 6 && r.h() >= 6 && o != FL_ORIENT_NONE) {
+    const int size = (std::min)(4, (std::min)(r.w(), r.h()) / 2 - 1);
+    modern::chevron(r.x() + r.w() / 2, r.y() + r.h() / 2, o, col, size);
+    return 1;
+  }
   static const bool gtk_chevron = false; // ... or: Fl::is_scheme("gtk+");
 
   x1 = r.x();
