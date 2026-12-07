@@ -18,6 +18,7 @@
 #include <FL/Fl_Value_Slider.H>
 #include <FL/Fl_Hor_Value_Slider.H>
 #include <FL/fl_draw.H>
+#include "modern/design.H"
 #include <math.h>
 
 /**
@@ -46,13 +47,16 @@ void Fl_Value_Slider::draw() {
     bhh = value_height();
     shh -= value_height();
   }
-  if (damage() & FL_DAMAGE_ALL)
+  const bool framed = Fl::is_scheme("modern") && modern::value_slider_frame(*this);
+  if (framed)
+    modern::surface(x(), y(), w(), h(), color(), modern::outline(color()), modern::field_radius);
+  else if (damage() & FL_DAMAGE_ALL)
     draw_box(box(), sxx, syy, sww, shh, color());
   Fl_Slider::draw(sxx+Fl::box_dx(box()),
                   syy+Fl::box_dy(box()),
                   sww-Fl::box_dw(box()),
                   shh-Fl::box_dh(box()));
-  draw_box(box(),bxx,byy,bww,bhh,color());
+  if (!framed) draw_box(box(),bxx,byy,bww,bhh,color());
   char buf[128];
   format(buf);
   fl_font(textfont(), textsize());

@@ -8,6 +8,8 @@
 #include <FL/fl_draw.H>
 #include "raster.H"
 
+class Fl_Slider;
+
 class Fl_Button;
 
 namespace modern {
@@ -40,6 +42,7 @@ void surface(int x, int y, int w, int h, Fl_Color color, Fl_Color edge, int radi
 void focus(int x, int y, int w, int h, Fl_Color background, int radius);
 bool focused(const Fl_Widget& widget);
 bool standard_box(Fl_Boxtype box);
+bool value_slider_frame(const Fl_Slider& slider);
 void chevron(int x, int y, Fl_Orientation direction, Fl_Color color, int size = 4);
 void check(int x, int y, int side, Fl_Color color);
 void stroke_path(const raster::Point* points, std::size_t count, int width);

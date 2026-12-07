@@ -14,8 +14,10 @@
     if (!active_r()) accent = fl_inactive(accent);
 
     fl_push_clip(X, Y, W, H);
-    fl_color(bg);
-    fl_rectf(X, Y, W, H);
+    if (!modern::value_slider_frame(*this)) {
+      fl_color(bg);
+      fl_rectf(X, Y, W, H);
+    }
     fl_color(rail);
     fl_rounded_rectf(track_x, track_y, hor ? W : thickness, hor ? thickness : H, thickness / 2);
 

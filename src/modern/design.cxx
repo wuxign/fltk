@@ -2,6 +2,7 @@
 
 #include "design.H"
 #include <FL/Fl_Graphics_Driver.H>
+#include <FL/Fl_Value_Slider.H>
 #include <algorithm>
 
 namespace modern {
@@ -41,6 +42,10 @@ bool focused(const Fl_Widget& widget) {
 
 bool standard_box(Fl_Boxtype box) {
   return box == FL_UP_BOX || box == FL_DOWN_BOX || box == FL_THIN_UP_BOX || box == FL_THIN_DOWN_BOX;
+}
+
+bool value_slider_frame(const Fl_Slider& slider) {
+  return standard_box(slider.box()) && dynamic_cast<const Fl_Value_Slider*>(&slider);
 }
 
 void chevron(int x, int y, Fl_Orientation direction, Fl_Color color, int size) {

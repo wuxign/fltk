@@ -10,6 +10,7 @@
 #include <FL/Fl_Fill_Dial.H>
 #include <FL/Fl_Input_Choice.H>
 #include <FL/Fl_Light_Button.H>
+#include <FL/Fl_Hor_Value_Slider.H>
 #include <FL/Fl_Menu_Button.H>
 #include <FL/Fl_Menu_Bar.H>
 #include <FL/fl_draw.H>
@@ -32,6 +33,27 @@ Pixels capture(Fl_Window& window, int x, int y, int w, int h) {
 
 void repaint() {
   Fl::flush();
+}
+
+bool value_slider_frame_is_continuous() {
+  Fl_Double_Window window(330, 150);
+  window.color(FL_WHITE);
+  Fl_Hor_Value_Slider horizontal(12, 12, 270, 34);
+  Fl_Value_Slider vertical(12, 57, 38, 80);
+  for (Fl_Slider* slider : {static_cast<Fl_Slider*>(&horizontal), static_cast<Fl_Slider*>(&vertical)}) {
+    slider->color(fl_rgb_color(36, 49, 46));
+    slider->value(0.7);
+  }
+  window.end();
+  window.show();
+  Fl::check();
+  const auto top = capture(window, horizontal.x() + 18, horizontal.y(), 65, 1);
+  const auto left = capture(window, vertical.x(), vertical.y() + 12, 1, 50);
+  window.hide();
+  const auto solid = [](const Pixels& edge) {
+    return !edge.empty() && std::all_of(edge.begin(), edge.end(), [](unsigned char c) { return c < 180; });
+  };
+  return solid(top) && solid(left);
 }
 
 bool compact_path_labels() {
@@ -303,6 +325,8 @@ int main() {
   Fl::background(245, 247, 246);
   Fl::background2(255, 255, 255);
   const bool path_labels = compact_path_labels();
+  const bool slider_frame = value_slider_frame_is_continuous();
+  if (!slider_frame) std::fputs("Value slider frame breaks at its value/track join.\n", stderr);
   if (!path_labels) std::fputs("Compact file input has no visible directory labels.\n", stderr);
   Fixture fixture;
   const bool buttons = same_after_repaint(fixture);
@@ -335,6 +359,6 @@ int main() {
   if (!choice || !menu || !editable || !dark || !fractional)
     std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d 125%%=%d.\n",
                  choice, menu, editable, dark, fractional);
-  return path_labels && buttons && fill_dial && line_dial && dot_dial && clock &&
+  return path_labels && slider_frame && buttons && fill_dial && line_dial && dot_dial && clock &&
          choice && menu && editable && frame && nested && dark && fractional && fractional_nested ? 0 : 1;
 }
