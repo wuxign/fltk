@@ -511,7 +511,16 @@ void Fl_Graphics_Driver::rect(int x, int y, int w, int h) {}
 /** see fl_rectf() */
 void Fl_Graphics_Driver::rectf(int x, int y, int w, int h) {}
 
+#include "modern_rounded.inc"
+
 void Fl_Graphics_Driver::_rbox(int fill, int x, int y, int w, int h, int r) {
+  if (Fl::is_scheme("modern")) {
+    if (w <= 0 || h <= 0) return;
+    if (can_do_alpha_blending()) {
+      smooth_round_box(*this, fill != 0, x, y, w, h, r);
+      return;
+    }
+  }
   static double lut[] = { 0.0, 0.07612, 0.29289, 0.61732, 1.0};
   if (r == 5) r = 4;  // use only even sizes for small corners (STR #2943)
   if (r == 7) r = 8;  // note: 8 is better than 6 (really)

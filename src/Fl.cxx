@@ -1744,6 +1744,10 @@ void Fl_Widget::damage(uchar fl) {
 }
 
 void Fl_Widget::damage(uchar fl, int X, int Y, int W, int H) {
+  // Modern renderers may paint with alpha even when their box is FL_NO_BOX
+  // or when drawing their own shape. Redraw the scene behind their damage
+  // rectangle instead of blending over the widget's previous pixels.
+  const bool repaint_backdrop = type() < FL_WINDOW && fl && Fl::is_scheme("modern");
   Fl_Widget* wi = this;
   // mark all parent widgets between this and window with FL_DAMAGE_CHILD:
   while (wi->type() < FL_WINDOW) {
@@ -1752,6 +1756,7 @@ void Fl_Widget::damage(uchar fl, int X, int Y, int W, int H) {
     if (!wi) return;
     fl = FL_DAMAGE_CHILD;
   }
+  if (repaint_backdrop) fl |= FL_DAMAGE_ALL;
   Fl_X* i = Fl_X::flx((Fl_Window*)wi);
   if (!i) return; // window not mapped, so ignore it
 

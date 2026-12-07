@@ -32,6 +32,7 @@
 #include <FL/Fl_Pixmap.H>
 #include <FL/Fl_Tiled_Image.H>
 #include "tile.xpm"
+#include "modern_theme.inc"
 
 /**
     Changes fl_color(FL_BACKGROUND_COLOR) to the given color,
@@ -179,6 +180,8 @@ static Fl_Pixmap        tile(tile_xpm);
 
     - "oxy" - This is a subset of Dmitrij K's oxy scheme (STR 2675, 3477)
 
+    - "modern" - An opt-in scheme with flat surfaces and rounded, antialiased controls.
+
   If the given scheme name is unknown, the default scheme will be used.
 
   Setting the scheme (name) is case insensitive, but the stored scheme name will
@@ -204,6 +207,7 @@ int Fl::scheme(const char *s) {
     else if (!fl_ascii_strcasecmp(s, "plastic")) s = fl_strdup("plastic");
     else if (!fl_ascii_strcasecmp(s, "gleam")) s = fl_strdup("gleam");
     else if (!fl_ascii_strcasecmp(s, "oxy")) s = fl_strdup("oxy");
+    else if (!fl_ascii_strcasecmp(s, "modern")) s = fl_strdup("modern");
     else s = NULL;
   }
   if (scheme_) free((void*)scheme_);
@@ -379,6 +383,8 @@ int Fl::reload_scheme() {
   // If there is already an image assigned that is not the scheme_bg_,
   // then don't change the labeltype or assign another image. Will that
   // fix it?
+
+  if (is_scheme("modern")) modern_boxes();
 
   for (win = first_window(); win; win = next_window(win)) {
     win->labeltype(scheme_bg_ ? FL_NORMAL_LABEL : FL_NO_LABEL);
