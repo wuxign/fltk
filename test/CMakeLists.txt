@@ -342,3 +342,10 @@ file(COPY
 # for multi config builds (MSVC, Xcode)
 
 target_compile_definitions (demo PRIVATE GENERATED_BY_CMAKE)
+
+if(WIN32)
+  add_executable(modern_paint modern_paint.cxx)
+  target_link_libraries(modern_paint PRIVATE fltk::fltk)
+  add_test(NAME modern_paint COMMAND modern_paint)
+  set_tests_properties(modern_paint PROPERTIES RUN_SERIAL TRUE TIMEOUT 12)
+endif()

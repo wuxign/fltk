@@ -233,6 +233,9 @@ configure_file(
 #######################################################################
 
 if(FLTK_BUILD_TEST)
+  if(WIN32)
+    enable_testing()
+  endif()
   add_subdirectory(test)
 endif(FLTK_BUILD_TEST)
 

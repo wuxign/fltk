@@ -1,0 +1,211 @@
+// This file is distributed under the terms in the FLTK COPYING file.
+
+#include <FL/Fl.H>
+#include <FL/Fl_Box.H>
+#include <FL/Fl_Button.H>
+#include <FL/Fl_Choice.H>
+#include <FL/Fl_Clock.H>
+#include <FL/Fl_Double_Window.H>
+#include <FL/Fl_Fill_Dial.H>
+#include <FL/Fl_Input_Choice.H>
+#include <FL/Fl_Light_Button.H>
+#include <FL/Fl_Menu_Button.H>
+#include <FL/fl_draw.H>
+
+#include <cstdio>
+#include <memory>
+#include <vector>
+
+namespace {
+using Pixels = std::vector<unsigned char>;
+
+Pixels capture(Fl_Window& window, int x, int y, int w, int h) {
+  window.make_current();
+  std::unique_ptr<unsigned char[]> pixels(fl_read_image(nullptr, x, y, w, h));
+  if (!pixels) return {};
+  return {pixels.get(), pixels.get() + 3 * w * h};
+}
+
+void repaint() {
+  Fl::flush();
+}
+
+struct Fixture {
+  Fl_Double_Window window{62, 54, 568, 282, "FLTK paint regression"};
+  Fl_Box backdrop{16, 16, 536, 250};
+  Fl_Button button{32, 36, 152, 44, "Button"};
+  Fl_Light_Button toggle{32, 98, 152, 42, "Switch"};
+  Fl_Choice choice{32, 164, 152, 40};
+  Fl_Menu_Button menu{214, 164, 152, 40, "Actions"};
+  Fl_Button focus_target{214, 36, 150, 44, "Other control"};
+  Fl_Input_Choice editable{214, 98, 152, 42};
+  Fl_Fill_Dial dial{398, 26, 130, 130};
+  Fl_Clock_Output clock{415, 163, 96, 96};
+
+  Fixture() {
+    window.end();
+    backdrop.box(FL_FLAT_BOX);
+    backdrop.color(fl_rgb_color(233, 242, 239));
+    toggle.selection_color(fl_rgb_color(0, 108, 92));
+    choice.add("Overview|Design|Release");
+    choice.value(0);
+    menu.add("Overview|Design|Release");
+    editable.add("Overview|Design|Release");
+    dial.bounds(0, 100);
+    dial.selection_color(fl_rgb_color(0, 108, 92));
+    clock.type(FL_ROUND_CLOCK);
+    clock.box(FL_NO_BOX);
+    window.show();
+    Fl::wait(0.08);
+    Fl::check();
+    focus_target.take_focus();
+    repaint();
+  }
+};
+
+void mouse(Fl_Widget& widget, int event, int x, int y) {
+  Fl::e_x = x;
+  Fl::e_y = y;
+  Fl::e_keysym = FL_Button + FL_LEFT_MOUSE;
+  if (event == FL_PUSH) Fl::pushed(&widget);
+  if (event == FL_RELEASE) Fl::pushed(nullptr);
+  widget.handle(event);
+}
+
+void mouse(Fl_Widget& widget, int event) {
+  mouse(widget, event, widget.x() + widget.w() / 2, widget.y() + widget.h() / 2);
+}
+
+bool same_after_repaint(Fixture& fixture) {
+  auto& window = fixture.window;
+  constexpr int x = 28, y = 32, w = 162, h = 114;
+  Fl::belowmouse(&fixture.focus_target);
+  window.redraw();
+  repaint();
+  const auto original = capture(window, x, y, w, h);
+  for (int i = 0; i < 5; ++i) {
+    Fl::belowmouse(&fixture.button);
+    mouse(fixture.button, FL_PUSH);
+    if (!fixture.button.value()) return false;
+    repaint();
+    mouse(fixture.button, FL_RELEASE);
+    mouse(fixture.toggle, FL_PUSH);
+    repaint();
+    mouse(fixture.toggle, FL_RELEASE);
+    if (!fixture.toggle.value()) return false;
+    repaint();
+    fixture.toggle.value(0);
+    fixture.focus_target.take_focus();
+    Fl::belowmouse(&fixture.focus_target);
+    repaint();
+  }
+  const auto updated = capture(window, x, y, w, h);
+  return !original.empty() && original == updated;
+}
+
+bool dial_restores_pixels(Fixture& fixture, uchar type) {
+  auto& dial = fixture.dial;
+  dial.type(type);
+  dial.value(0);
+  fixture.window.redraw();
+  repaint();
+  const auto original = capture(fixture.window, dial.x(), dial.y(), dial.w(), dial.h());
+  const int center_x = dial.x() + dial.w() / 2, center_y = dial.y() + dial.h() / 2;
+  mouse(dial, FL_PUSH, dial.x() + 12, center_y);
+  mouse(dial, FL_DRAG, center_x, dial.y() + 12);
+  mouse(dial, FL_RELEASE, center_x, dial.y() + 12);
+  if (dial.value() == 0) return false;
+  repaint();
+  for (double value : {100., 14., 67., 3., 92., 0.}) {
+    dial.value(value);
+    repaint();
+  }
+  const auto updated = capture(fixture.window, dial.x(), dial.y(), dial.w(), dial.h());
+  return !original.empty() && original == updated;
+}
+
+bool clock_restores_pixels(Fixture& fixture) {
+  auto& clock = fixture.clock;
+  clock.value(10, 10, 0);
+  fixture.window.redraw();
+  repaint();
+  const auto original = capture(fixture.window, clock.x(), clock.y(), clock.w(), clock.h());
+  for (int seconds : {1, 20, 32, 40, 58, 0}) {
+    clock.value(10, 10, seconds);
+    repaint();
+  }
+  return !original.empty() && original ==
+         capture(fixture.window, clock.x(), clock.y(), clock.w(), clock.h());
+}
+
+struct PopupResult {
+  int minimum;
+  bool painted = false;
+};
+
+void inspect_popup(void* data) {
+  auto& result = *static_cast<PopupResult*>(data);
+  if (auto* popup = Fl::grab()) {
+    repaint();
+    constexpr int radius = 12;
+    const auto corner = capture(*popup, 0, 0, radius, radius);
+    result.painted = popup->shape() && corner.size() == 3 * radius * radius;
+    if (result.painted) {
+      for (int y = 0; y < radius; ++y) {
+        for (int x = 0; x < radius; ++x) {
+          const double dx = radius - x - 0.5, dy = radius - y - 0.5;
+          if (dx * dx + dy * dy > radius * radius) continue;
+          const unsigned char* pixel = corner.data() + 3 * (y * radius + x);
+          if (pixel[0] < result.minimum || pixel[1] < result.minimum || pixel[2] < result.minimum) {
+            if (result.painted) std::fprintf(stderr, "Corner at %d,%d: %u,%u,%u\n", x, y,
+                                             pixel[0], pixel[1], pixel[2]);
+            result.painted = false;
+          }
+        }
+      }
+    }
+    Fl::e_keysym = FL_Escape;
+    Fl::e_state = 0;
+    popup->handle(FL_KEYBOARD);
+    Fl::awake();
+  }
+}
+
+bool open_popup(Fl_Widget& widget, int minimum = 175) {
+  PopupResult result{minimum};
+  Fl::add_timeout(0.1, inspect_popup, &result);
+  Fl::e_keysym = ' ';
+  Fl::e_state = 0;
+  widget.handle(FL_KEYBOARD);
+  Fl::remove_timeout(inspect_popup, &result);
+  return result.painted;
+}
+} // namespace
+
+int main() {
+  Fl::lock();
+  if (!Fl::scheme("modern")) return 1;
+  Fl::background(245, 247, 246);
+  Fl::background2(255, 255, 255);
+  Fixture fixture;
+  const bool buttons = same_after_repaint(fixture);
+  if (!buttons) std::fputs("Repeated button and switch draws left changed pixels.\n", stderr);
+  const bool fill_dial = dial_restores_pixels(fixture, FL_FILL_DIAL);
+  const bool line_dial = dial_restores_pixels(fixture, FL_LINE_DIAL);
+  const bool dot_dial = dial_restores_pixels(fixture, FL_NORMAL_DIAL);
+  const bool clock = clock_restores_pixels(fixture);
+  if (!fill_dial || !line_dial || !dot_dial || !clock)
+    std::fprintf(stderr, "Round control repaint: fill=%d line=%d dot=%d clock=%d.\n",
+                 fill_dial, line_dial, dot_dial, clock);
+  const bool choice = open_popup(fixture.choice);
+  const bool menu = open_popup(fixture.menu);
+  const bool editable = open_popup(*fixture.editable.menubutton());
+  fixture.choice.color(fl_rgb_color(36, 59, 56));
+  fixture.choice.textcolor(FL_WHITE);
+  const bool dark = open_popup(fixture.choice, 24);
+  if (!choice || !menu || !editable || !dark)
+    std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d.\n",
+                 choice, menu, editable, dark);
+  return buttons && fill_dial && line_dial && dot_dial && clock &&
+         choice && menu && editable && dark ? 0 : 1;
+}
