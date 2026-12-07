@@ -19,6 +19,7 @@
 #include <FL/Fl_Table.H>
 #include <FL/Fl.H>
 #include <FL/fl_draw.H>
+#include "modern/design.H"
 
 // EXPERIMENTAL
 // We use either std::vector or the private class Fl_Int_Vector
@@ -1317,8 +1318,23 @@ void Fl_Table::draw() {
   }
   fl_pop_clip();
 
-  // Explicitly draw border around widget, if any
-  draw_box(box(), x(), y(), w(), h(), color());
+  // The table clips cells and scrollbars to a rectangular content area.
+  // Match its outer frame to that geometry, including at the corners.
+  const Fl_Boxtype outer_box = box();
+  const bool filled_box = modern::standard_box(outer_box);
+  if (Fl::is_scheme("modern") &&
+      (filled_box || outer_box == FL_UP_FRAME || outer_box == FL_DOWN_FRAME ||
+       outer_box == FL_THIN_UP_FRAME || outer_box == FL_THIN_DOWN_FRAME)) {
+    if (filled_box) {
+      fl_color(color());
+      fl_rectf(x(), y(), w(), h());
+    }
+    fl_color(modern::outline(color()));
+    if (!modern::raster::rounded_rect(*fl_graphics_driver, x(), y(), w(), h(), 0, 1))
+      fl_rect(x(), y(), w(), h());
+  } else {
+    draw_box(outer_box, x(), y(), w(), h(), color());
+  }
 
   // If Fl_Scroll 'table' is hidden, draw its box
   //    Do this after Fl_Group::draw() so we draw over scrollbars

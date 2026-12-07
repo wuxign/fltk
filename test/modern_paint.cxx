@@ -13,6 +13,7 @@
 #include <FL/Fl_Hor_Value_Slider.H>
 #include <FL/Fl_Menu_Button.H>
 #include <FL/Fl_Menu_Bar.H>
+#include <FL/Fl_Table_Row.H>
 #include <FL/fl_draw.H>
 #include <FL/platform.H>
 
@@ -33,6 +34,24 @@ Pixels capture(Fl_Window& window, int x, int y, int w, int h) {
 
 void repaint() {
   Fl::flush();
+}
+
+bool table_frame_corners() {
+  Fl_Double_Window window(200, 100);
+  window.color(FL_WHITE);
+  Fl_Table_Row table(12, 12, 174, 74);
+  table.color(fl_rgb_color(36, 49, 46));
+  table.end();
+  window.end();
+  window.show();
+  Fl::check();
+  const auto top = capture(window, table.x(), table.y(), table.w(), 1);
+  const auto bottom = capture(window, table.x(), table.y() + table.h() - 1, table.w(), 1);
+  window.hide();
+  const auto solid = [](const Pixels& edge) {
+    return !edge.empty() && std::all_of(edge.begin(), edge.end(), [](unsigned char c) { return c < 180; });
+  };
+  return solid(top) && solid(bottom);
 }
 
 bool value_slider_frame_is_continuous() {
@@ -325,6 +344,8 @@ int main() {
   Fl::background(245, 247, 246);
   Fl::background2(255, 255, 255);
   const bool path_labels = compact_path_labels();
+  const bool table_frame = table_frame_corners();
+  if (!table_frame) std::fputs("Table frame has unpainted corner pixels.\n", stderr);
   const bool slider_frame = value_slider_frame_is_continuous();
   if (!slider_frame) std::fputs("Value slider frame breaks at its value/track join.\n", stderr);
   if (!path_labels) std::fputs("Compact file input has no visible directory labels.\n", stderr);
@@ -359,6 +380,6 @@ int main() {
   if (!choice || !menu || !editable || !dark || !fractional)
     std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d 125%%=%d.\n",
                  choice, menu, editable, dark, fractional);
-  return path_labels && slider_frame && buttons && fill_dial && line_dial && dot_dial && clock &&
+  return path_labels && table_frame && slider_frame && buttons && fill_dial && line_dial && dot_dial && clock &&
          choice && menu && editable && frame && nested && dark && fractional && fractional_nested ? 0 : 1;
 }
