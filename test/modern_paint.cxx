@@ -196,14 +196,32 @@ void inspect_popup(void* data) {
   }
 }
 
+bool shape_ready_on_show = false;
+
+LRESULT CALLBACK inspect_show(int code, WPARAM wparam, LPARAM lparam) {
+  if (code == HC_ACTION) {
+    const auto& message = *reinterpret_cast<const CWPSTRUCT*>(lparam);
+    if (message.message == WM_SHOWWINDOW && message.wParam) {
+      if (auto* popup = fl_find(message.hwnd)) {
+        if (popup->menu_window() && popup->shape())
+          shape_ready_on_show = native_corners_clipped(*popup, 0);
+      }
+    }
+  }
+  return CallNextHookEx(nullptr, code, wparam, lparam);
+}
+
 bool open_popup(Fl_Widget& widget, int minimum = 175) {
   PopupResult result{minimum};
+  shape_ready_on_show = false;
+  const HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, inspect_show, nullptr, GetCurrentThreadId());
   Fl::add_timeout(0.1, inspect_popup, &result);
   Fl::e_keysym = ' ';
   Fl::e_state = 0;
   widget.handle(FL_KEYBOARD);
   Fl::remove_timeout(inspect_popup, &result);
-  return result.painted;
+  if (hook) UnhookWindowsHookEx(hook);
+  return result.painted && shape_ready_on_show;
 }
 
 bool input_choice_frame(Fixture& fixture) {

@@ -2374,8 +2374,11 @@ void Fl_WinAPI_Window_Driver::makeWindow() {
 
   // If we've captured the mouse, we don't want to activate any
   // other windows from the code, or we lose the capture.
+  const bool shaped_menu = showit && Fl::is_scheme("modern") && w->menu_window() && shape();
+  if (shaped_menu) draw_begin(); // Install the region while the HWND is still hidden.
   ShowWindow((HWND)x->xid, !showit ? SW_SHOWMINNOACTIVE :
              (Fl::grab() || (styleEx & WS_EX_TOOLWINDOW)) ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
+  if (shaped_menu) UpdateWindow((HWND)x->xid);
 
   // Register all windows for potential drag'n'drop operations
   RegisterDragDrop((HWND)x->xid, flIDropTarget);

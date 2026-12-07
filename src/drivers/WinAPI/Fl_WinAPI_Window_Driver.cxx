@@ -269,15 +269,25 @@ void Fl_WinAPI_Window_Driver::draw_begin()
 {
   if (shape_data_) {
     float s = Fl::screen_driver()->scale(screen_num());
-    if ((shape_data_->lw_ != s*w() || shape_data_->lh_ != s*h()) && shape_data_->shape_) {
+    const int width = int(s * w()), height = int(s * h());
+    if (width > 0 && height > 0 &&
+        (shape_data_->lw_ != width || shape_data_->lh_ != height) && shape_data_->shape_) {
       // size of window has changed since last time
-      shape_data_->lw_ = int(s * w());
-      shape_data_->lh_ = int(s * h());
       Fl_Image* temp = shape_data_->effective_bitmap_ ? shape_data_->effective_bitmap_ : shape_data_->shape_;
-      temp = temp->copy(shape_data_->lw_, shape_data_->lh_);
+      temp = temp->copy(width, height);
+      if (!temp) return;
       HRGN region = bitmap2region(temp);
-      SetWindowRgn(fl_xid(pWindow), region, TRUE); // the system deletes the region when it's no longer needed
       delete temp;
+      if (region) {
+        const HWND hwnd = fl_xid(pWindow);
+        if (SetWindowRgn(hwnd, region, IsWindowVisible(hwnd))) {
+          // Windows owns the region after a successful call.
+          shape_data_->lw_ = width;
+          shape_data_->lh_ = height;
+        } else {
+          DeleteObject(region);
+        }
+      }
     }
   }
 }
