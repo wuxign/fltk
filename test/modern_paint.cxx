@@ -196,15 +196,18 @@ void inspect_popup(void* data) {
   }
 }
 
-bool shape_ready_on_show = false;
+int shaped_windows_shown = 0;
+bool all_shapes_ready_on_show = true;
 
 LRESULT CALLBACK inspect_show(int code, WPARAM wparam, LPARAM lparam) {
   if (code == HC_ACTION) {
     const auto& message = *reinterpret_cast<const CWPSTRUCT*>(lparam);
     if (message.message == WM_SHOWWINDOW && message.wParam) {
       if (auto* popup = fl_find(message.hwnd)) {
-        if (popup->menu_window() && popup->shape())
-          shape_ready_on_show = native_corners_clipped(*popup, 0);
+        if (popup->menu_window() && popup->shape()) {
+          ++shaped_windows_shown;
+          all_shapes_ready_on_show &= native_corners_clipped(*popup, 0);
+        }
       }
     }
   }
@@ -213,7 +216,8 @@ LRESULT CALLBACK inspect_show(int code, WPARAM wparam, LPARAM lparam) {
 
 bool open_popup(Fl_Widget& widget, int minimum = 175) {
   PopupResult result{minimum};
-  shape_ready_on_show = false;
+  shaped_windows_shown = 0;
+  all_shapes_ready_on_show = true;
   const HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, inspect_show, nullptr, GetCurrentThreadId());
   Fl::add_timeout(0.1, inspect_popup, &result);
   Fl::e_keysym = ' ';
@@ -221,7 +225,7 @@ bool open_popup(Fl_Widget& widget, int minimum = 175) {
   widget.handle(FL_KEYBOARD);
   Fl::remove_timeout(inspect_popup, &result);
   if (hook) UnhookWindowsHookEx(hook);
-  return result.painted && shape_ready_on_show;
+  return result.painted && shaped_windows_shown >= 1 && all_shapes_ready_on_show;
 }
 
 bool input_choice_frame(Fixture& fixture) {
@@ -264,13 +268,17 @@ bool menu_bar_popups(Fl_Menu_Bar& bar) {
       Fl::awake();
     }
   };
+  shaped_windows_shown = 0;
+  all_shapes_ready_on_show = true;
+  const HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, inspect_show, nullptr, GetCurrentThreadId());
   Fl::add_timeout(0.08, enter_submenu);
   Fl::add_timeout(0.2, inspect, &clipped);
   const auto* menu = bar.menu();
   menu->pulldown(bar.x(), bar.y(), bar.w(), bar.h(), menu, &bar, nullptr, 1);
   Fl::remove_timeout(enter_submenu);
   Fl::remove_timeout(inspect, &clipped);
-  return clipped;
+  if (hook) UnhookWindowsHookEx(hook);
+  return clipped && shaped_windows_shown >= 2 && all_shapes_ready_on_show;
 }
 } // namespace
 
