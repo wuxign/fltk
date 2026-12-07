@@ -606,7 +606,13 @@ void menutitle::draw() {
 
 void menuwindow::draw() {
   if (modern_choice) {
+    // This override bypasses Fl_Window::draw(), which normally installs
+    // the native shape before painting.
+    Fl_Window_Driver* driver = popup_shape && current() == this &&
+        Fl_Display_Device::display_device()->is_current() ? Fl_Window_Driver::driver(this) : nullptr;
+    if (driver) driver->draw_begin();
 #include "modern/menu_popup.inc"
+    if (driver) driver->draw_end();
     return;
   }
   if (damage() != FL_DAMAGE_CHILD) {    // complete redraw

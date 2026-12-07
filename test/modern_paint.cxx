@@ -11,6 +11,7 @@
 #include <FL/Fl_Light_Button.H>
 #include <FL/Fl_Menu_Button.H>
 #include <FL/fl_draw.H>
+#include <FL/platform.H>
 
 #include <cstdio>
 #include <memory>
@@ -143,27 +144,45 @@ struct PopupResult {
   bool painted = false;
 };
 
+bool native_corners_clipped(Fl_Window& popup, int minimum) {
+  const HWND hwnd = fl_xid(&popup);
+  RECT rect{};
+  if (!hwnd || !GetWindowRect(hwnd, &rect)) return false;
+  const int w = rect.right - rect.left, h = rect.bottom - rect.top;
+  const HRGN region = CreateRectRgn(0, 0, 0, 0);
+  if (!region) return false;
+  bool clipped = GetWindowRgn(hwnd, region) != ERROR &&
+      !PtInRegion(region, 0, 0) && !PtInRegion(region, w - 1, 0) &&
+      !PtInRegion(region, 0, h - 1) && !PtInRegion(region, w - 1, h - 1) &&
+      PtInRegion(region, w / 2, 0) && PtInRegion(region, w / 2, h / 2);
+  if (clipped) {
+    const HDC dc = GetDC(hwnd);
+    const int extent = int(12 * Fl::screen_scale(popup.screen_num()));
+    clipped = dc != nullptr;
+    for (int y = 0; clipped && y < extent; ++y) {
+      for (int x = 0; x < extent; ++x) {
+        if (!PtInRegion(region, x, y)) continue;
+        const COLORREF pixel = GetPixel(dc, x, y);
+        if (pixel == CLR_INVALID || GetRValue(pixel) < minimum ||
+            GetGValue(pixel) < minimum || GetBValue(pixel) < minimum) {
+          std::fprintf(stderr, "Native popup pixel at %d,%d has unexpected color 0x%lx.\n",
+                       x, y, static_cast<unsigned long>(pixel));
+          clipped = false;
+          break;
+        }
+      }
+    }
+    if (dc) ReleaseDC(hwnd, dc);
+  }
+  DeleteObject(region);
+  return clipped;
+}
+
 void inspect_popup(void* data) {
   auto& result = *static_cast<PopupResult*>(data);
   if (auto* popup = Fl::grab()) {
     repaint();
-    constexpr int radius = 12;
-    const auto corner = capture(*popup, 0, 0, radius, radius);
-    result.painted = popup->shape() && corner.size() == 3 * radius * radius;
-    if (result.painted) {
-      for (int y = 0; y < radius; ++y) {
-        for (int x = 0; x < radius; ++x) {
-          const double dx = radius - x - 0.5, dy = radius - y - 0.5;
-          if (dx * dx + dy * dy > radius * radius) continue;
-          const unsigned char* pixel = corner.data() + 3 * (y * radius + x);
-          if (pixel[0] < result.minimum || pixel[1] < result.minimum || pixel[2] < result.minimum) {
-            if (result.painted) std::fprintf(stderr, "Corner at %d,%d: %u,%u,%u\n", x, y,
-                                             pixel[0], pixel[1], pixel[2]);
-            result.painted = false;
-          }
-        }
-      }
-    }
+    result.painted = popup->shape() && native_corners_clipped(*popup, result.minimum);
     Fl::e_keysym = FL_Escape;
     Fl::e_state = 0;
     popup->handle(FL_KEYBOARD);
@@ -203,9 +222,15 @@ int main() {
   fixture.choice.color(fl_rgb_color(36, 59, 56));
   fixture.choice.textcolor(FL_WHITE);
   const bool dark = open_popup(fixture.choice, 24);
-  if (!choice || !menu || !editable || !dark)
-    std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d.\n",
-                 choice, menu, editable, dark);
+  const int screen = fixture.window.screen_num();
+  const float scale = Fl::screen_scale(screen);
+  Fl::screen_scale(screen, 1.25f);
+  Fl::check();
+  const bool fractional = open_popup(fixture.choice, 24);
+  Fl::screen_scale(screen, scale);
+  if (!choice || !menu || !editable || !dark || !fractional)
+    std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d 125%%=%d.\n",
+                 choice, menu, editable, dark, fractional);
   return buttons && fill_dial && line_dial && dot_dial && clock &&
-         choice && menu && editable && dark ? 0 : 1;
+         choice && menu && editable && dark && fractional ? 0 : 1;
 }
