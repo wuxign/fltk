@@ -36,14 +36,30 @@ int fl_return_arrow(int x, int y, int w, int h) {
   return 1;
 }
 
+#include "modern_button.inc"
+
 void Fl_Return_Button::draw() {
   if (type() == FL_HIDDEN_BUTTON) return;
   Fl_Boxtype bt = value() ? (down_box()?down_box():fl_down(box())) : box();
   int dx = Fl::box_dx(bt);
-  draw_box(bt, value() ? selection_color() : color());
+  const Fl_Color fill = Fl::is_scheme("modern") ? modern_button_color(*this) :
+                        (value() ? selection_color() : color());
+  draw_box(bt, fill);
   int W = h();
   if (w()/3 < W) W = w()/3;
-  fl_return_arrow(x()+w()-(W+dx), y(), W, h());
+  if (Fl::is_scheme("modern")) {
+    const int mid = y() + h() / 2 + 2;
+    const int left = x() + w() - dx - W / 2 - 7;
+    fl_color(active_r() ? labelcolor() : fl_inactive(labelcolor()));
+    if (W >= 16 && h() >= 16) {
+      fl_line_style(FL_SOLID | FL_CAP_ROUND | FL_JOIN_ROUND, 2);
+      fl_line(left + 13, mid - 7, left + 13, mid, left, mid);
+      fl_line(left + 4, mid - 4, left, mid, left + 4, mid + 4);
+      fl_line_style(0);
+    }
+  } else {
+    fl_return_arrow(x()+w()-(W+dx), y(), W, h());
+  }
   draw_label(x()+dx, y(), w()-(dx+W+dx), h());
   if (Fl::focus() == this) draw_focus();
 }

@@ -58,12 +58,35 @@ static Fl_Menu_Item rmb_menu[] = {
   { NULL }
 };
 
+#include "modern_design.inc"
+
+namespace {
+bool padded_field(const Fl_Input& widget) {
+  return Fl::is_scheme("modern") && modern::standard_box(widget.box()) && widget.w() > 28;
+}
+
+int field_dx(const Fl_Input& widget) {
+  if (!padded_field(widget)) return Fl::box_dx(widget.box());
+  return widget.w() < 76 ? 5 : modern::field_padding;
+}
+int field_dw(const Fl_Input& widget) {
+  return padded_field(widget) ? 2 * field_dx(widget) : Fl::box_dw(widget.box());
+}
+} // namespace
+
 void Fl_Input::draw() {
   if (input_type() == FL_HIDDEN_INPUT) return;
   Fl_Boxtype b = box();
-  if (damage() & FL_DAMAGE_ALL) draw_box(b, color());
-  Fl_Input_::drawtext(x()+Fl::box_dx(b), y()+Fl::box_dy(b),
-                      w()-Fl::box_dw(b), h()-Fl::box_dh(b));
+  if (Fl::is_scheme("modern") && modern::standard_box(b) && w() > 28 && h() > 14) {
+    const Fl_Color fill = active_r() ? color() : fl_inactive(color());
+    const bool focus = modern::focused(*this);
+    modern::surface(x(), y(), w(), h(), fill,
+                    focus ? fl_contrast(modern::accent(), fill) : modern::outline(fill),
+                    modern::field_radius);
+    clear_damage(damage() | FL_DAMAGE_ALL);
+  } else if (damage() & FL_DAMAGE_ALL) draw_box(b, color());
+  Fl_Input_::drawtext(x()+field_dx(*this), y()+Fl::box_dy(b),
+                      w()-field_dw(*this), h()-Fl::box_dh(b));
 }
 
 // kludge so shift causes selection to extend:
@@ -523,8 +546,8 @@ int Fl_Input::handle_rmb() {
     // on right mouse button, pop up a Cut/Copy/Paste menu
     int newpos, oldpos = insert_position(), oldmark = mark();
     Fl_Boxtype b = box();
-    Fl_Input_::handle_mouse(x()+Fl::box_dx(b), y()+Fl::box_dy(b),
-                            w()-Fl::box_dw(b), h()-Fl::box_dh(b), 0);
+    Fl_Input_::handle_mouse(x()+field_dx(*this), y()+Fl::box_dy(b),
+                            w()-field_dw(*this), h()-Fl::box_dh(b), 0);
     newpos = insert_position();
     if (   ((oldpos < newpos) && (oldmark > newpos))
         || ((oldmark < newpos) && (oldpos > newpos))
@@ -585,12 +608,14 @@ int Fl_Input::handle(int event) {
   static Fl_Widget *dnd_save_focus = NULL;
   switch (event) {
     case FL_UNFOCUS:
+      if (Fl::is_scheme("modern")) redraw();
       if (Fl::screen_driver()->has_marked_text() && Fl::compose_state) {
         this->mark( this->insert_position() );
         fl_reset_spot();
       }
       break;
     case FL_FOCUS:
+      if (Fl::is_scheme("modern")) redraw();
       switch (Fl::event_key()) {
         case FL_Right:
           insert_position(0);
@@ -641,8 +666,8 @@ int Fl_Input::handle(int event) {
       if (Fl::dnd_text_ops() && (Fl::event_button() != FL_RIGHT_MOUSE)) {
         int oldpos = insert_position(), oldmark = mark();
         Fl_Boxtype b = box();
-        Fl_Input_::handle_mouse(x()+Fl::box_dx(b), y()+Fl::box_dy(b),
-                                w()-Fl::box_dw(b), h()-Fl::box_dh(b), 0);
+        Fl_Input_::handle_mouse(x()+field_dx(*this), y()+Fl::box_dy(b),
+                                w()-field_dw(*this), h()-Fl::box_dh(b), 0);
         newpos = insert_position();
         insert_position( oldpos, oldmark );
         if (Fl::focus()==this && !Fl::event_state(FL_SHIFT) && input_type()!=FL_SECRET_INPUT &&
@@ -727,8 +752,8 @@ int Fl_Input::handle(int event) {
 #endif
       {
         Fl_Boxtype b = box();
-        Fl_Input_::handle_mouse(x()+Fl::box_dx(b), y()+Fl::box_dy(b),
-                                w()-Fl::box_dw(b), h()-Fl::box_dh(b), 0);
+        Fl_Input_::handle_mouse(x()+field_dx(*this), y()+Fl::box_dy(b),
+                                w()-field_dw(*this), h()-Fl::box_dh(b), 0);
       }
       return 1;
 
@@ -783,8 +808,8 @@ int Fl_Input::handle(int event) {
   }
   Fl_Boxtype b = box();
   return Fl_Input_::handletext(event,
-                               x()+Fl::box_dx(b), y()+Fl::box_dy(b),
-                               w()-Fl::box_dw(b), h()-Fl::box_dh(b));
+                               x()+field_dx(*this), y()+Fl::box_dy(b),
+                               w()-field_dw(*this), h()-Fl::box_dh(b));
 }
 
 /**

@@ -29,7 +29,13 @@
 // Height of directory buttons...
 //
 
-#define DIR_HEIGHT      10
+#include "modern_design.inc"
+
+namespace {
+int directory_height(const Fl_File_Input& widget) {
+  return Fl::is_scheme("modern") && widget.h() >= 40 ? 20 : 10;
+}
+} // namespace
 
 
 //
@@ -66,19 +72,46 @@ void Fl_File_Input::draw_buttons() {
     update_buttons();
   }
 
+  if (Fl::is_scheme("modern") && directory_height(*this) >= 20) {
+    const int height = directory_height(*this);
+    const Fl_Color face = modern::mix(color(), FL_FOREGROUND_COLOR, 0.065f);
+    modern::fill(x(), y(), w(), height, face, 7);
+    fl_push_clip(x(), y(), w(), height);
+    const char* part = value();
+    int position = x() - xscroll();
+    fl_font(textfont(), textsize() > 12 ? 12 : textsize());
+    for (int index = 0; buttons_[index]; ++index) {
+      const char* end = Fl::system_driver()->next_dir_sep(part);
+      if (!end) break;
+      const int width = buttons_[index];
+      if (pressed_ == index)
+        modern::fill(position + 1, y() + 1, width - 2, height - 2,
+                     modern::mix(face, modern::accent(), 0.16f), 5);
+      fl_color(fl_contrast(textcolor(), face));
+      const int length = end == part ? 1 : static_cast<int>(end - part);
+      fl_draw(part, length, position + 5, y() + (height - fl_height()) / 2 + fl_height() - fl_descent());
+      modern::chevron(position + width - 5, y() + height / 2, FL_ORIENT_RIGHT,
+                      modern::outline(face, 0.52f), 2);
+      position += width;
+      part = end + 1;
+    }
+    fl_pop_clip();
+    return;
+  }
+
   for (X = 0, i = 0; buttons_[i]; i ++)
   {
     if ((X + buttons_[i]) > xscroll()) {
       if (X < xscroll()) {
         draw_box(pressed_ == i ? fl_down(down_box()) : down_box(),
-                 x(), y(), X + buttons_[i] - xscroll(), DIR_HEIGHT, FL_GRAY);
+                 x(), y(), X + buttons_[i] - xscroll(), directory_height(*this), FL_GRAY);
       } else if ((X + buttons_[i] - xscroll()) > w()) {
         draw_box(pressed_ == i ? fl_down(down_box()) : down_box(),
-                 x() + X - xscroll(), y(), w() - X + xscroll(), DIR_HEIGHT,
+                 x() + X - xscroll(), y(), w() - X + xscroll(), directory_height(*this),
                  FL_GRAY);
       } else {
         draw_box(pressed_ == i ? fl_down(down_box()) : down_box(),
-                 x() + X - xscroll(), y(), buttons_[i], DIR_HEIGHT, FL_GRAY);
+                 x() + X - xscroll(), y(), buttons_[i], directory_height(*this), FL_GRAY);
       }
     }
 
@@ -87,7 +120,7 @@ void Fl_File_Input::draw_buttons() {
 
   if (X < w()) {
     draw_box(pressed_ == i ? fl_down(down_box()) : down_box(),
-             x() + X - xscroll(), y(), w() - X + xscroll(), DIR_HEIGHT, FL_GRAY);
+             x() + X - xscroll(), y(), w() - X + xscroll(), directory_height(*this), FL_GRAY);
   }
 }
 
@@ -103,7 +136,8 @@ void Fl_File_Input::update_buttons() {
 //  puts("update_buttons()");
 
   // Set the current font & size...
-  fl_font(textfont(), textsize());
+  const bool modern = Fl::is_scheme("modern") && directory_height(*this) >= 20;
+  fl_font(textfont(), modern && textsize() > 12 ? 12 : textsize());
 
   // Loop through the value string, setting widths...
   for (i = 0, start = value();
@@ -116,7 +150,8 @@ void Fl_File_Input::update_buttons() {
     end ++;
 
     buttons_[i] = (short)fl_width(start, (int) (end - start));
-    if (!i) buttons_[i] += Fl::box_dx(box()) + 6;
+    if (modern) buttons_[i] += 14;
+    else if (!i) buttons_[i] += Fl::box_dx(box()) + 6;
   }
 
 //  printf("    found %d components/buttons...\n", i);
@@ -161,10 +196,10 @@ void Fl_File_Input::draw() {
   char must_trick_fl_input_ =
     Fl::focus()!=this && !size() && !(damage()&FL_DAMAGE_ALL);
   if ((damage() & FL_DAMAGE_ALL) || must_trick_fl_input_)
-    draw_box(b,x(),y()+DIR_HEIGHT,w(),h()-DIR_HEIGHT,color());
+    draw_box(b,x(),y()+directory_height(*this),w(),h()-directory_height(*this),color());
   if (!must_trick_fl_input_)
-    Fl_Input_::drawtext(x()+Fl::box_dx(b)+3, y()+Fl::box_dy(b)+DIR_HEIGHT,
-                        w()-Fl::box_dw(b)-6, h()-Fl::box_dh(b)-DIR_HEIGHT);
+    Fl_Input_::drawtext(x()+Fl::box_dx(b)+3, y()+Fl::box_dy(b)+directory_height(*this),
+                        w()-Fl::box_dw(b)-6, h()-Fl::box_dh(b)-directory_height(*this));
 }
 
 
@@ -184,7 +219,7 @@ Fl_File_Input::handle(int event)                // I - Event
     case FL_MOVE :
     case FL_ENTER :
       if (active_r()) {
-        if (Fl::event_y() < (y() + DIR_HEIGHT))
+        if (Fl::event_y() < (y() + directory_height(*this)))
           window()->cursor(FL_CURSOR_DEFAULT);
         else
           window()->cursor(FL_CURSOR_INSERT);
@@ -193,7 +228,7 @@ Fl_File_Input::handle(int event)                // I - Event
       return 1;
 
     case FL_PUSH :
-      inButtonBar = (Fl::event_y() < (y() + DIR_HEIGHT));
+      inButtonBar = (Fl::event_y() < (y() + directory_height(*this)));
     case FL_RELEASE :
     case FL_DRAG :
       if (inButtonBar)

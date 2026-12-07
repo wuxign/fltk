@@ -65,10 +65,33 @@ void Fl_Button::setonly() { // set this radio button on, turn others off
   }
 }
 
+#include "modern_button.inc"
+
 void Fl_Button::draw() {
   if (type() == FL_HIDDEN_BUTTON) return;
-  Fl_Color col = value() ? selection_color() : color();
+  const Fl_Color col = Fl::is_scheme("modern") ? modern_button_color(*this) :
+                       (value() ? selection_color() : color());
   Fl_Boxtype bt = value() ? (down_box()?down_box():fl_down(box())) : box();
+  if (Fl::is_scheme("modern") && !compact_ &&
+      (modern::standard_box(box()) || box() == FL_FLAT_BOX) &&
+      (!down_box() || modern::standard_box(down_box()))) {
+    const Fl_Color face = active_r() ? col : fl_inactive(col);
+    if (box() == FL_FLAT_BOX)
+      modern::fill(x(), y(), w(), h(), face, modern::field_radius);
+    else
+      modern::surface(x(), y(), w(), h(), face, modern::outline(face), modern::field_radius);
+    draw_backdrop();
+    if (labeltype() == FL_NORMAL_LABEL) {
+      const Fl_Color original = labelcolor();
+      labelcolor(fl_contrast(original, face));
+      draw_label();
+      labelcolor(original);
+    } else {
+      draw_label();
+    }
+    if (modern::focused(*this)) modern::focus(x(), y(), w(), h(), face, modern::field_radius);
+    return;
+  }
   if (compact_ && parent()) {
     Fl_Widget *p = parent();
     int px, py, pw = p->w(), ph = p->h();
@@ -106,7 +129,7 @@ int Fl_Button::handle(int event) {
   switch (event) {
     case FL_ENTER: /* FALLTHROUGH */
     case FL_LEAVE:
-      //  if ((value_?selection_color():color())==FL_GRAY) redraw();
+      if (Fl::is_scheme("modern") && box() && active_r()) redraw();
       return 1;
     case FL_PUSH:
       if (Fl::visible_focus() && handle(FL_FOCUS)) Fl::focus(this);
