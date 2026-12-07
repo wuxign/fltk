@@ -6,7 +6,7 @@
     fl_push_clip(x(), y(), w(), height);
     const char* part = value();
     int position = x() - xscroll();
-    fl_font(textfont(), textsize() > modern::directory_font_size ? modern::directory_font_size : textsize());
+    fl_font(textfont(), directory_font_size(*this));
     for (int index = 0; buttons_[index]; ++index) {
       const char* end = Fl::system_driver()->next_dir_sep(part);
       if (!end) break;

@@ -6,6 +6,7 @@
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Clock.H>
 #include <FL/Fl_Double_Window.H>
+#include <FL/Fl_File_Input.H>
 #include <FL/Fl_Fill_Dial.H>
 #include <FL/Fl_Input_Choice.H>
 #include <FL/Fl_Light_Button.H>
@@ -31,6 +32,20 @@ Pixels capture(Fl_Window& window, int x, int y, int w, int h) {
 
 void repaint() {
   Fl::flush();
+}
+
+bool compact_path_labels() {
+  Fl_Double_Window window(260, 80);
+  Fl_File_Input input(12, 12, 236, 35);
+  input.color(fl_rgb_color(36, 49, 46));
+  input.textcolor(FL_WHITE);
+  input.value("R:/work/guitest");
+  window.end();
+  window.show();
+  Fl::check();
+  const auto band = capture(window, input.x() + 4, input.y() + 2, 65, 10);
+  window.hide();
+  return std::count_if(band.begin(), band.end(), [](unsigned char c) { return c > 225; }) > 15;
 }
 
 struct Fixture {
@@ -287,6 +302,8 @@ int main() {
   if (!Fl::scheme("modern")) return 1;
   Fl::background(245, 247, 246);
   Fl::background2(255, 255, 255);
+  const bool path_labels = compact_path_labels();
+  if (!path_labels) std::fputs("Compact file input has no visible directory labels.\n", stderr);
   Fixture fixture;
   const bool buttons = same_after_repaint(fixture);
   if (!buttons) std::fputs("Repeated button and switch draws left changed pixels.\n", stderr);
@@ -318,6 +335,6 @@ int main() {
   if (!choice || !menu || !editable || !dark || !fractional)
     std::fprintf(stderr, "Native popup corner checks: choice=%d menu=%d editable=%d dark=%d 125%%=%d.\n",
                  choice, menu, editable, dark, fractional);
-  return buttons && fill_dial && line_dial && dot_dial && clock &&
+  return path_labels && buttons && fill_dial && line_dial && dot_dial && clock &&
          choice && menu && editable && frame && nested && dark && fractional && fractional_nested ? 0 : 1;
 }

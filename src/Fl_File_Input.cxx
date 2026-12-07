@@ -68,7 +68,7 @@ void Fl_File_Input::draw_buttons() {
     update_buttons();
   }
 
-  if (Fl::is_scheme("modern") && directory_height(*this) == modern::directory_bar_height) {
+  if (modern_directory_bar(*this)) {
 #include "modern/file_input.inc"
     return;
   }
@@ -110,8 +110,8 @@ void Fl_File_Input::update_buttons() {
 //  puts("update_buttons()");
 
   // Set the current font & size...
-  const bool modern = Fl::is_scheme("modern") && directory_height(*this) == modern::directory_bar_height;
-  fl_font(textfont(), modern && textsize() > modern::directory_font_size ? modern::directory_font_size : textsize());
+  const bool modern = modern_directory_bar(*this);
+  fl_font(textfont(), modern ? directory_font_size(*this) : textsize());
 
   // Loop through the value string, setting widths...
   for (i = 0, start = value();
