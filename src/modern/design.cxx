@@ -96,6 +96,14 @@ void ring(int x, int y, int diameter) {
     fl_arc(x, y, diameter, diameter, 0, 360);
 }
 
+void stroke_arc(int x, int y, int diameter, double from, double to, int width, bool cacheable) {
+  const double first = (std::min)(from, to), last = (std::max)(from, to);
+  if (raster::arc(*fl_graphics_driver, x, y, diameter, first, last, width, cacheable)) return;
+  fl_line_style(FL_SOLID | FL_CAP_ROUND, width);
+  fl_arc(x, y, diameter, diameter, first, last);
+  fl_line_style(0);
+}
+
 void draw_browser_selection(int x, int y, int w, int h) {
   fl_rounded_rectf(x + 2, y + 1, w - 4, h - 2, 4);
 }

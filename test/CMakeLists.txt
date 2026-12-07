@@ -350,7 +350,7 @@ if(WIN32)
   set_tests_properties(modern_paint PROPERTIES RUN_SERIAL TRUE TIMEOUT 12)
 endif()
 
-if(WIN32 OR (FLTK_BACKEND_X11 AND HAVE_XRENDER AND NOT FLTK_USE_CAIRO))
+if(WIN32 OR FLTK_BACKEND_WAYLAND OR (FLTK_BACKEND_X11 AND HAVE_XRENDER AND NOT FLTK_USE_CAIRO))
   add_executable(modern_raster modern_raster.cxx)
   target_link_libraries(modern_raster PRIVATE fltk::fltk)
   add_test(NAME modern_raster COMMAND modern_raster)

@@ -15,6 +15,7 @@
 //
 
 #include <FL/Fl.H>
+#include "modern/design.H"
 #include <FL/Fl_Counter.H>
 #include <FL/Fl_Simple_Counter.H>
 #include <FL/fl_draw.H>

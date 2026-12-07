@@ -47,6 +47,7 @@ void stroke_path(const raster::Point* points, std::size_t count, int width);
 void stroke_line(raster::Point from, raster::Point to, int width);
 void disk(int x, int y, int diameter);
 void ring(int x, int y, int diameter);
+void stroke_arc(int x, int y, int diameter, double from, double to, int width, bool cacheable);
 void draw_browser_selection(int x, int y, int w, int h);
 void draw_box_focus(int x, int y, int w, int h, Fl_Color fg, Fl_Color bg);
 void draw_hue_marker(int x, int y);

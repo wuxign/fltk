@@ -22,7 +22,7 @@ namespace {
 
 struct Rect { int x, y, w, h; };
 
-enum class Shape { corner, ellipse, path };
+enum class Shape { corner, ellipse, arc, path };
 struct Key {
   Shape shape;
   int w, h;
@@ -264,6 +264,44 @@ bool ellipse(Fl_Graphics_Driver& driver, int x, int y, int w, int h, int stroke)
 
 bool circle(Fl_Graphics_Driver& driver, int x, int y, int diameter, int stroke) {
   return ellipse(driver, x, y, diameter, diameter, stroke);
+}
+
+bool arc(Fl_Graphics_Driver& driver, int x, int y, int diameter, double first, double last,
+         int stroke, bool cacheable) {
+  if (diameter <= 0 || stroke <= 0 || last <= first) return true;
+  if (last - first >= 360) return circle(driver, x, y, diameter, stroke);
+  if (!supports_masks(driver)) return false;
+  const Rect bounds{x, y, diameter, diameter};
+  const float scale = raster_scale(driver);
+  const Rect outer = pixels(bounds, scale);
+  if (outer.w <= 0 || outer.h <= 0) return true;
+  if (outer.w > max_mask_side || outer.h > max_mask_side) return false;
+  constexpr double turn = 6.283185307179586;
+  constexpr int angle_units = 360 * 64;
+  const int start = int(std::round(std::fmod(first, 360.0) * 64));
+  const int sweep = int(std::round((last - first) * 64));
+  const int thickness = int(std::round(stroke * scale * path_precision));
+  const Key key{Shape::arc, outer.w, outer.h, {start, sweep, thickness}};
+  const double a = start * turn / angle_units;
+  const double span = sweep * turn / angle_units;
+  const double cx = outer.w / 2.0, cy = outer.h / 2.0;
+  const double half_stroke = (std::min)({cx, cy, double(thickness) / (2 * path_precision)});
+  const double radius = (std::min)(cx, cy) - half_stroke;
+  const Point from{radius * std::cos(a), radius * std::sin(a)};
+  const Point to{radius * std::cos(a + span), radius * std::sin(a + span)};
+  const Bytes& alpha = masks().get(key, cacheable, [&](int col, int row) {
+    const double dx = col + 0.5 - cx, dy = cy - row - 0.5;
+    const double radial_distance = std::abs(std::hypot(dx, dy) - radius);
+    if (radial_distance >= half_stroke + 0.5) return 0.0;
+    double angle = std::fmod(std::atan2(dy, dx) - a, turn);
+    if (angle < 0) angle += turn;
+    if (angle <= span) return coverage(radial_distance - half_stroke);
+    const double cap = (std::min)(std::hypot(dx - from.x, dy - from.y),
+                                  std::hypot(dx - to.x, dy - to.y));
+    return coverage(cap - half_stroke);
+  });
+  composite(driver, bounds, key, alpha);
+  return true;
 }
 
 bool polyline(Fl_Graphics_Driver& driver, const Point* points, std::size_t count, double stroke) {

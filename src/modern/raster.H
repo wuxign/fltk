@@ -17,6 +17,8 @@ struct Point { double x, y; };
 bool rounded_rect(Fl_Graphics_Driver&, int x, int y, int w, int h, int radius, int stroke = 0);
 bool ellipse(Fl_Graphics_Driver&, int x, int y, int w, int h, int stroke = 0);
 bool circle(Fl_Graphics_Driver&, int x, int y, int diameter, int stroke = 0);
+bool arc(Fl_Graphics_Driver&, int x, int y, int diameter, double first, double last,
+         int stroke, bool cacheable);
 bool polyline(Fl_Graphics_Driver&, const Point*, std::size_t count, double stroke);
 bool line(Fl_Graphics_Driver&, Point from, Point to, double stroke);
 

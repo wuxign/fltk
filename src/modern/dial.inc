@@ -11,26 +11,22 @@
     Fl_Color accent = selection_color() == FL_INACTIVE_COLOR ? FL_SELECTION_COLOR : selection_color();
     if (!active_r()) accent = fl_inactive(accent);
     fl_color(bg);
-    fl_pie(left, top, side, side, 0, 360);
-    fl_line_style(FL_SOLID | FL_CAP_ROUND, side >= 48 ? 5 : 2);
+    modern::disk(left, top, side);
+    const int stroke = side >= 48 ? 5 : 2;
     fl_color(fl_color_average(FL_FOREGROUND_COLOR, bg, 0.18f));
-    fl_arc(left, top, side, side, end < start ? end : start, end < start ? start : end);
+    modern::stroke_arc(left, top, side, start, end, stroke, true);
     if (fraction > 0) {
       fl_color(accent);
-      fl_arc(left, top, side, side, position < start ? position : start,
-             position < start ? start : position);
+      modern::stroke_arc(left, top, side, start, position, stroke, fraction == 1);
     }
-    fl_line_style(0);
     if (type() != FL_FILL_DIAL) {
       const double radians = position * M_PI / 180;
       const int dx = int(cos(radians) * side * 0.32);
       const int dy = int(sin(radians) * side * 0.32);
       fl_color(accent);
       if (type() == FL_LINE_DIAL) {
-        fl_line_style(FL_SOLID | FL_CAP_ROUND, 3);
-        fl_line(cx, cy, cx + dx, cy - dy);
-        fl_line_style(0);
+        modern::stroke_line({double(cx), double(cy)}, {double(cx + dx), double(cy - dy)}, 3);
       } else {
-        fl_pie(cx + dx - 4, cy - dy - 4, 8, 8, 0, 360);
+        modern::disk(cx + dx - 4, cy - dy - 4, 8);
       }
     }

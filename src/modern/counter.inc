@@ -20,8 +20,7 @@
         const int arrows = i == 0 || i == 3 ? 2 : 1;
         if (width >= 10 && h() >= 10) for (int a = 0; a < arrows; ++a) {
           const int edge = cx + (a * 6 - (arrows - 1) * 3);
-          fl_line(edge - 2 * direction, cy - 4, edge + 2 * direction, cy,
-                  edge - 2 * direction, cy + 4);
+          modern::chevron(edge, cy, direction < 0 ? FL_ORIENT_LEFT : FL_ORIENT_RIGHT, fl_color());
         }
         left += width;
       }

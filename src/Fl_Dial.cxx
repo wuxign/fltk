@@ -15,6 +15,7 @@
 //
 
 #include <FL/Fl.H>
+#include "modern/design.H"
 #include <FL/Fl_Dial.H>
 #include <FL/Fl_Fill_Dial.H>
 #include <FL/Fl_Line_Dial.H>

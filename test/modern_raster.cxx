@@ -14,7 +14,7 @@
 
 namespace {
 using namespace modern::raster;
-constexpr int width = 220, height = 120;
+constexpr int width = 220, height = 146;
 
 int edge(int logical, float scale) {
   return Fl_Scalable_Graphics_Driver::floor(logical, scale);
@@ -40,7 +40,15 @@ bool save(const char* prefix, float scale, const Fl_RGB_Image& image) {
 }
 
 bool quality(float scale, const char* prefix) {
+#if defined(FLTK_USE_WAYLAND)
+  auto& display = Fl_Graphics_Driver::default_driver();
+  const float previous_scale = display.scale();
+  display.scale(scale);
+  Fl_Image_Surface surface(width, height, 1);
+  display.scale(previous_scale);
+#else
   Fl_Image_Surface surface(edge(width, scale), edge(height, scale));
+#endif
   Fl_Surface_Device::push_current(&surface);
   auto& driver = *fl_graphics_driver;
   driver.scale(scale);
@@ -57,8 +65,10 @@ bool quality(float scale, const char* prefix) {
   drawn &= ellipse(driver, 154, 11, 49, 35, 2);
   drawn &= polyline(driver, mark, 3, 3);
   drawn &= line(driver, {154, 85}, {178, 70}, 2);
-  fl_push_clip(186, 50, 10, 40);
+  drawn &= arc(driver, 20, 95, 42, -20, 200, 4, true);
+  fl_push_clip(186, 50, 10, 67);
   drawn &= circle(driver, 176, 52, 32);
+  fl_rectf(176, 101, 32, 12);
   fl_pop_clip();
   const bool preserved = driver.scale() == scale && fl_color() == FL_BLACK;
   driver.scale(1);
@@ -78,9 +88,12 @@ bool quality(float scale, const char* prefix) {
   if (red(*image, edge(45, scale), edge(72, scale)) < 248) return false;
   if (red(*image, edge(124, scale), edge(28, scale)) > 8) return false;
   if (red(*image, edge(178, scale), edge(28, scale)) < 248) return false;
+  if (red(*image, edge(41, scale), edge(97, scale)) > 8 ||
+      red(*image, edge(41, scale), edge(134, scale)) < 248) return false;
 
   // Check partial coverage in each primitive and physical clipping.
-  for (const auto& area : {Point{13, 11}, Point{107, 11}, Point{154, 11}, Point{105, 74}, Point{152, 67}}) {
+  for (const auto& area : {Point{13, 11}, Point{107, 11}, Point{154, 11},
+                           Point{105, 74}, Point{152, 67}, Point{20, 95}}) {
     int partial = 0;
     for (int y = edge(int(area.y), scale); y < edge(int(area.y + 24), scale); ++y)
       for (int x = edge(int(area.x), scale); x < edge(int(area.x + 23), scale); ++x) {
@@ -89,11 +102,12 @@ bool quality(float scale, const char* prefix) {
       }
     if (partial < 4) return false;
   }
-  for (int x = edge(180, scale); x < edge(202, scale); ++x) {
-    const bool in_clip = x >= edge(186, scale) && x < edge(196, scale);
-    const int value = red(*image, x, edge(67, scale));
-    if (in_clip ? value > 8 : value < 248) return false;
-  }
+  // Cairo and the scalable drivers may snap a logical clip to different
+  // pixels. Compare against a native rectangle under the same clip.
+  for (int x = edge(180, scale); x < edge(202, scale); ++x)
+    if (red(*image, x, edge(67, scale)) != red(*image, x, edge(106, scale))) return false;
+  if (red(*image, edge(190, scale), edge(67, scale)) > 8 ||
+      red(*image, edge(180, scale), edge(67, scale)) < 248) return false;
   return true;
 }
 
@@ -120,6 +134,8 @@ bool cache_and_classic() {
   const auto bounded = cache_stats();
   circle(driver, 1, 1, 200);
   const auto uncached = cache_stats();
+  arc(driver, 1, 1, 48, 17, 110, 4, false);
+  const auto animated = cache_stats();
   Fl::scheme("none");
   fl_rounded_rectf(1, 1, 80, 40, 8);
   fl_rounded_rect(1, 1, 80, 40, 8);
@@ -129,12 +145,16 @@ bool cache_and_classic() {
          bounded.entries <= cache_entry_limit && bounded.bytes <= cache_byte_limit &&
          uncached.entries == bounded.entries && uncached.bytes == bounded.bytes &&
          uncached.misses == bounded.misses + 1 &&
-         classic.hits == uncached.hits && classic.misses == uncached.misses;
+         animated.entries == uncached.entries && animated.bytes == uncached.bytes &&
+         animated.misses == uncached.misses + 1 &&
+         classic.hits == animated.hits && classic.misses == animated.misses;
 }
 } // namespace
 
 int main(int argc, char** argv) {
-#ifndef _WIN32
+#if defined(FLTK_USE_WAYLAND)
+  if (!std::getenv("WAYLAND_DISPLAY") && !std::getenv("DISPLAY")) return 77;
+#elif !defined(_WIN32)
   if (!std::getenv("DISPLAY")) return 77;
 #endif
   fl_open_display();
