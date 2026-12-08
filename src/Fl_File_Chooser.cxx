@@ -321,7 +321,7 @@ Fl_File_Chooser::Fl_File_Chooser(const char *pathname, const char *pattern, int 
   value(pathname);
   type(type_val);
   int e;
-  prefs_->get("preview", e, Fl::is_scheme("modern") ? 0 : 1);
+  prefs_->get("preview", e, modern::has_modern_chooser_layout(fileName) ? 0 : 1);
   preview(e);
   Fl_Group::current(prev_current);
   ext_group=(Fl_Widget*)0;
@@ -384,7 +384,7 @@ void Fl_File_Chooser::ok_label(const char *l) {
   if (l) okButton->label(l);
   int w=0, h=0;
   okButton->measure_label(w, h);
-  if (Fl::is_scheme("modern")) {
+  if (modern::has_modern_chooser_layout(fileName)) {
     const int width = w + 56 > 96 ? w + 56 : 96;
     okButton->resize(cancelButton->x() - 12 - width, cancelButton->y(),
                      width, cancelButton->h());

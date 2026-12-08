@@ -9,17 +9,16 @@
 
 namespace modern {
 class FileChooserName : public Fl_File_Input {
-  void draw() override {
-    if (Fl::is_scheme("modern")) Fl_Input::draw();
-    else Fl_File_Input::draw();
-  }
-  int handle(int event) override {
-    return Fl::is_scheme("modern") ? Fl_Input::handle(event) : Fl_File_Input::handle(event);
-  }
+  void draw() override { Fl_Input::draw(); }
+  int handle(int event) override { return Fl_Input::handle(event); }
 
 public:
   using Fl_File_Input::Fl_File_Input;
 };
+
+inline bool has_modern_chooser_layout(const Fl_File_Input* filename) {
+  return dynamic_cast<const FileChooserName*>(filename) != nullptr;
+}
 
 class FileChooserAddress : public Fl_Input {
   Fl_File_Chooser& chooser_;

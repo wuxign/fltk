@@ -341,6 +341,7 @@
 
 #include <FL/Fl_File_Chooser.H>
 #include "Fl_System_Driver.H"
+#include "modern/file_chooser_address.H"
 #include <FL/Fl.H>
 #include <FL/filename.H>
 #include <FL/fl_ask.H>
@@ -484,7 +485,7 @@ Fl_File_Chooser::directory(const char *d)// I - Directory to change to
   if (shown()) {
     // Rescan the directory...
     rescan();
-    if (Fl::is_scheme("modern")) window->redraw();
+    if (modern::has_modern_chooser_layout(fileName)) window->redraw();
   }
 }
 
@@ -1044,7 +1045,7 @@ void Fl_File_Chooser::preview(int e)
 
   Fl_Group *p = previewBox->parent();
   if (e) {
-    const bool modern = Fl::is_scheme("modern");
+    const bool modern = modern::has_modern_chooser_layout(fileName);
     const int gap = modern ? 12 : 0;
     int w = modern ? p->w() * 63 / 100 : p->w() * 2 / 3;
     fileList->resize(fileList->x(), fileList->y(), w, fileList->h());
