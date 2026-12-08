@@ -484,6 +484,7 @@ Fl_File_Chooser::directory(const char *d)// I - Directory to change to
   if (shown()) {
     // Rescan the directory...
     rescan();
+    if (Fl::is_scheme("modern")) window->redraw();
   }
 }
 
@@ -1043,10 +1044,12 @@ void Fl_File_Chooser::preview(int e)
 
   Fl_Group *p = previewBox->parent();
   if (e) {
-    int w = p->w() * 2 / 3;
+    const bool modern = Fl::is_scheme("modern");
+    const int gap = modern ? 12 : 0;
+    int w = modern ? p->w() * 63 / 100 : p->w() * 2 / 3;
     fileList->resize(fileList->x(), fileList->y(), w, fileList->h());
     errorBox->resize(errorBox->x(), errorBox->y(), w, errorBox->h());
-    previewBox->resize(fileList->x()+w, previewBox->y(), p->w()-w, previewBox->h());
+    previewBox->resize(fileList->x()+w+gap, previewBox->y(), p->w()-w-gap, previewBox->h());
     previewBox->show();
     update_preview();
   } else {

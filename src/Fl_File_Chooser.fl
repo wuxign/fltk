@@ -30,6 +30,9 @@ comment {//
 decl {\#include <FL/fl_draw.H>} {private local
 }
 
+decl {\#include "modern/file_chooser_address.H"} {private local
+}
+
 class FL_EXPORT Fl_File_Chooser {open
 } {
   decl {enum Type {
@@ -239,7 +242,8 @@ hide();}
         }
       }
     }
-    code {callback_ = 0;
+    code {\#include "modern/file_chooser.inc"
+callback_ = 0;
 data_ = 0;
 directory_[0] = 0;
 window->size_range(window->w(), window->h());
@@ -249,7 +253,7 @@ update_favorites();
 value(pathname);
 type(type_val);
 int e;
-prefs_->get("preview", e, 1);
+prefs_->get("preview", e, Fl::is_scheme("modern") ? 0 : 1);
 preview(e);
 Fl_Group::current(prev_current);} {}
     code {ext_group=(Fl_Widget*)0;} {}
@@ -317,8 +321,14 @@ showChoiceCB();} {}
     code {if (l) okButton->label(l);
 int w=0, h=0;
 okButton->measure_label(w, h);
-okButton->resize(cancelButton->x() - 50 - w, cancelButton->y(),
-                 w + 40, 25);
+if (Fl::is_scheme("modern")) {
+  const int width = w + 56 > 96 ? w + 56 : 96;
+  okButton->resize(cancelButton->x() - 12 - width, cancelButton->y(),
+                   width, cancelButton->h());
+} else {
+  okButton->resize(cancelButton->x() - 50 - w, cancelButton->y(),
+                   w + 40, 25);
+}
 okButton->parent()->init_sizes();} {}
   }
   Function {ok_label()} {return_type {const char *}

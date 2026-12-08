@@ -25,6 +25,7 @@
 
 #include "../FL/Fl_File_Chooser.H"
 #include <FL/fl_draw.H>
+#include "modern/file_chooser_address.H"
 
 void Fl_File_Chooser::cb_window_i(Fl_Double_Window*, void*) {
   fileName->value("");
@@ -309,6 +310,7 @@ Fl_File_Chooser::Fl_File_Chooser(const char *pathname, const char *pattern, int 
     favWindow->label(manage_favorites_label);
     favWindow->end();
   } // Fl_Double_Window* favWindow
+#include "modern/file_chooser.inc"
   callback_ = 0;
   data_ = 0;
   directory_[0] = 0;
@@ -319,7 +321,7 @@ Fl_File_Chooser::Fl_File_Chooser(const char *pathname, const char *pattern, int 
   value(pathname);
   type(type_val);
   int e;
-  prefs_->get("preview", e, 1);
+  prefs_->get("preview", e, Fl::is_scheme("modern") ? 0 : 1);
   preview(e);
   Fl_Group::current(prev_current);
   ext_group=(Fl_Widget*)0;
@@ -382,8 +384,14 @@ void Fl_File_Chooser::ok_label(const char *l) {
   if (l) okButton->label(l);
   int w=0, h=0;
   okButton->measure_label(w, h);
-  okButton->resize(cancelButton->x() - 50 - w, cancelButton->y(),
-                   w + 40, 25);
+  if (Fl::is_scheme("modern")) {
+    const int width = w + 56 > 96 ? w + 56 : 96;
+    okButton->resize(cancelButton->x() - 12 - width, cancelButton->y(),
+                     width, cancelButton->h());
+  } else {
+    okButton->resize(cancelButton->x() - 50 - w, cancelButton->y(),
+                     w + 40, 25);
+  }
   okButton->parent()->init_sizes();
 }
 

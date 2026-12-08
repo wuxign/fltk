@@ -1,0 +1,110 @@
+// Modern file chooser layout. Included in the generated constructor.
+if (Fl::is_scheme("modern")) {
+  const int margin = 24;
+  const int gap = 12;
+  const int width = 760;
+  const int height = 584;
+  const int right = width - margin;
+  const int content_width = right - margin;
+  const int toolbar_height = 40;
+  window->resize(window->x(), window->y(), width, height);
+  window->color(FL_BACKGROUND_COLOR);
+
+  Fl_Group *toolbar = showChoice->parent();
+  toolbar->resize(margin, margin, content_width, toolbar_height);
+  const int new_folder_x = right - toolbar_height;
+  const int favorites_width = 224;
+  const int favorites_x = new_folder_x - gap - favorites_width;
+  const int filter_x = margin + 60;
+  showChoice->resize(filter_x, margin, favorites_x - gap - filter_x, toolbar_height);
+  showChoice->color(FL_BACKGROUND2_COLOR);
+  showChoice->textsize(14);
+  favoritesButton->resize(favorites_x, margin, favorites_width, toolbar_height);
+  favoritesButton->color(FL_BACKGROUND2_COLOR);
+  favoritesButton->labelsize(14);
+  newButton->resize(new_folder_x, margin, toolbar_height, toolbar_height);
+  newButton->tooltip(new_directory_tooltip);
+  toolbar->init_sizes();
+
+  Fl_Group *browser = fileList->parent();
+  const int address_top = margin + toolbar_height + gap;
+  const int browser_top = address_top + toolbar_height + gap;
+  window->begin();
+  auto* address = new modern::FileChooserAddress(margin, address_top, content_width,
+                                                 toolbar_height, *this);
+  window->end();
+  window->insert(*address, browser);
+  const int options_top = 438;
+  const int browser_height = options_top - gap - browser_top;
+  const int list_width = content_width * 63 / 100;
+  browser->resize(margin, browser_top, content_width, browser_height);
+  fileList->resize(margin, browser_top, list_width, browser_height);
+  fileList->color(FL_BACKGROUND2_COLOR);
+  fileList->textsize(14);
+  fileList->linespacing(7);
+  errorBox->resize(margin, browser_top, list_width, browser_height);
+  previewBox->resize(margin + list_width + gap, browser_top,
+                     content_width - list_width - gap, browser_height);
+  previewBox->color(FL_BACKGROUND2_COLOR);
+  browser->init_sizes();
+
+  Fl_Group *footer = fileName->parent();
+  Fl_File_Input *original_name = fileName;
+  Fl_Group::current(nullptr);
+  fileName = new modern::FileChooserName(0, 0, 0, 0);
+  fileName->callback(original_name->callback());
+  fileName->when(original_name->when());
+  footer->insert(*fileName, original_name);
+  delete original_name;
+  footer->resizable(fileName);
+  footer->resize(margin, options_top, content_width, height - margin - options_top);
+  Fl_Group *options = previewButton->parent();
+  options->resize(margin, options_top, content_width, 28);
+  previewButton->resize(margin, options_top, 124, 28);
+  previewButton->labelsize(14);
+  showHiddenButton->resize(margin + 124 + gap, options_top, 190, 28);
+  showHiddenButton->labelsize(14);
+  options->init_sizes();
+
+  Fl_Widget *filename_label = footer->child(2);
+  const int button_width = 96;
+  const int button_height = 38;
+  const int button_y = height - margin - button_height;
+  const int actions_x = right - 2 * button_width - gap;
+  const int filename_y = button_y;
+  const int filename_width = actions_x - gap - margin;
+  filename_label->resize(margin, filename_y - 24, filename_width, 20);
+  filename_label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+  filename_label->labelsize(13);
+  fileName->resize(margin, filename_y, filename_width, button_height);
+  fileName->textsize(14);
+  Fl_Group *actions = okButton->parent();
+  actions->resize(actions_x, button_y, right - actions_x, button_height);
+  okButton->resize(actions_x, button_y, button_width, button_height);
+  cancelButton->resize(right - button_width, button_y, button_width, button_height);
+  okButton->labelsize(14);
+  okButton->color(FL_SELECTION_COLOR);
+  okButton->labelcolor(fl_contrast(FL_WHITE, FL_SELECTION_COLOR));
+  cancelButton->labelsize(14);
+  actions->init_sizes();
+  footer->init_sizes();
+
+  favWindow->resize(favWindow->x(), favWindow->y(), 500, 340);
+  favWindow->color(FL_BACKGROUND_COLOR);
+  favList->resize(20, 20, 390, 252);
+  favList->color(FL_BACKGROUND2_COLOR);
+  favList->textsize(14);
+  favList->linespacing(6);
+  favUpButton->parent()->resize(420, 20, 60, 252);
+  favUpButton->resize(420, 20, 60, 40);
+  favDeleteButton->resize(420, 72, 60, 40);
+  favDownButton->resize(420, 124, 60, 40);
+  favCancelButton->parent()->resize(20, 286, 460, 38);
+  favCancelButton->resize(396, 286, 84, 38);
+  favOkButton->resize(296, 286, 88, 38);
+  favOkButton->color(FL_SELECTION_COLOR);
+  favOkButton->labelcolor(fl_contrast(FL_WHITE, FL_SELECTION_COLOR));
+  favWindow->size_range(500, 340);
+  window->init_sizes();
+  favWindow->init_sizes();
+}

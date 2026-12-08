@@ -34,6 +34,39 @@
 #include "tile.xpm"
 #include "modern/design.H"
 
+namespace {
+struct ModernPalette {
+  unsigned previous[FL_NUM_GRAY + 3]{};
+  unsigned defaults[FL_NUM_GRAY + 3]{};
+
+  static Fl_Color role(int index) {
+    if (index < FL_NUM_GRAY) return fl_gray_ramp(index);
+    const Fl_Color roles[] = {FL_BACKGROUND2_COLOR, FL_FOREGROUND_COLOR, FL_SELECTION_COLOR};
+    return roles[index - FL_NUM_GRAY];
+  }
+
+  void enter() {
+    for (int index = 0; index < FL_NUM_GRAY + 3; ++index)
+      previous[index] = Fl::get_color(role(index));
+    const char background_set = Fl_Screen_Driver::bg_set;
+    if (!background_set) Fl::background(241, 246, 244);
+    Fl_Screen_Driver::bg_set = background_set;
+    if (!Fl_Screen_Driver::bg2_set) Fl::set_color(FL_BACKGROUND2_COLOR, 255, 255, 255);
+    if (!Fl_Screen_Driver::fg_set) Fl::set_color(FL_FOREGROUND_COLOR, 24, 43, 40);
+    Fl::set_color(FL_SELECTION_COLOR, 0, 108, 92);
+    for (int index = 0; index < FL_NUM_GRAY + 3; ++index)
+      defaults[index] = Fl::get_color(role(index));
+  }
+
+  void leave() const {
+    for (int index = 0; index < FL_NUM_GRAY + 3; ++index)
+      if (Fl::get_color(role(index)) == defaults[index])
+        Fl::set_color(role(index), previous[index]);
+  }
+};
+ModernPalette modern_palette;
+}
+
 /**
     Changes fl_color(FL_BACKGROUND_COLOR) to the given color,
     and changes the gray ramp from 32 to 56 to black to white.  These are
@@ -131,6 +164,13 @@ int fl_parse_color(const char* p, uchar& r, uchar& g, uchar& b) {
 */
 void Fl::get_system_colors()
 {
+  if (is_scheme("modern")) {
+    uchar r, g, b;
+    if (fl_bg && fl_parse_color(fl_bg, r, g, b)) background(r, g, b);
+    if (fl_bg2 && fl_parse_color(fl_bg2, r, g, b)) background2(r, g, b);
+    if (fl_fg && fl_parse_color(fl_fg, r, g, b)) foreground(r, g, b);
+    return;
+  }
   Fl::screen_driver()->get_system_colors();
 }
 
@@ -197,6 +237,7 @@ static Fl_Pixmap        tile(tile_xpm);
   \see Fl::is_scheme(const char*) to test if the specified scheme is set
 */
 int Fl::scheme(const char *s) {
+  const bool was_modern = is_scheme("modern");
   if (!s) {
     s = screen_driver()->get_system_scheme();
   }
@@ -212,6 +253,9 @@ int Fl::scheme(const char *s) {
   }
   if (scheme_) free((void*)scheme_);
   scheme_ = s;
+  const bool use_modern = is_scheme("modern");
+  if (use_modern && !was_modern) modern_palette.enter();
+  if (was_modern && !use_modern) modern_palette.leave();
 
   // Save the new scheme in the FLTK_SCHEME env var so that child processes
   // inherit it...

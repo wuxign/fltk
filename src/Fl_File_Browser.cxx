@@ -218,7 +218,7 @@ Fl_File_Browser::item_width(void *p) const      // I - List item data
     width += iconsize_ + 8;
 
   // Add space for the selection border..
-  width += 2;
+  width += Fl::is_scheme("modern") ? 20 : 2;
 
   // Return the width
   return (width);
@@ -250,6 +250,11 @@ Fl_File_Browser::item_draw(void *p,     // I - List item data
 
   // Draw the list item text...
   line = (FL_BLINE *)p;
+
+  if (Fl::is_scheme("modern")) {
+    X += 9;
+    W -= 18;
+  }
 
   if (line->txt[strlen(line->txt) - 1] == '/')
     fl_font(textfont() | FL_BOLD, textsize());
