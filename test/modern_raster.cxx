@@ -144,6 +144,10 @@ bool cache_and_classic() {
   const auto uncached = cache_stats();
   arc(driver, 1, 1, 48, 17, 110, 4, false);
   const auto animated = cache_stats();
+  fl_push_clip(150, 150, 40, 40);
+  circle(driver, 1, 1, 47);
+  fl_pop_clip();
+  const auto clipped = cache_stats();
   Fl::scheme("none");
   fl_rounded_rectf(1, 1, 80, 40, 8);
   fl_rounded_rect(1, 1, 80, 40, 8);
@@ -155,6 +159,7 @@ bool cache_and_classic() {
          uncached.misses == bounded.misses + 1 &&
          animated.entries == uncached.entries && animated.bytes == uncached.bytes &&
          animated.misses == uncached.misses + 1 &&
+         clipped.hits == animated.hits && clipped.misses == animated.misses &&
          classic.hits == animated.hits && classic.misses == animated.misses;
 }
 
@@ -262,6 +267,29 @@ bool fractional_tiles() {
   return true;
 }
 
+bool clipped_repaint(float scale) {
+  const auto surface = scaled_surface(224, 96, scale);
+  Fl_Surface_Device::push_current(surface.get());
+  auto& driver = *fl_graphics_driver;
+  set_test_scale(driver, scale);
+  fl_color(FL_WHITE);
+  fl_rectf(0, 0, 224, 96);
+  fl_color(FL_BLACK);
+  bool ok = arc(driver, 13, 13, 69, -25, 280, 2, false);
+  fl_push_clip(142, 9, 23, 77);
+  ok &= arc(driver, 125, 13, 69, -25, 280, 2, false);
+  fl_pop_clip();
+  set_test_scale(driver, 1);
+  std::unique_ptr<Fl_RGB_Image> image(surface->image());
+  Fl_Surface_Device::pop_current();
+  if (!ok || !image || !image->array) return false;
+  const int offset = edge(112, scale);
+  for (int row = edge(9, scale); row < edge(86, scale); ++row)
+    for (int col = edge(142, scale); col < edge(165, scale); ++col)
+      if (std::abs(red(*image, col, row) - red(*image, col - offset, row)) > 1) return false;
+  return true;
+}
+
 void icon_benchmark() {
   Fl_Image_Surface surface(140, 140);
   Fl_Surface_Device::push_current(&surface);
@@ -321,5 +349,11 @@ int main(int argc, char** argv) {
     ok = false;
   }
   icon_benchmark();
+  for (float scale : {1.25f, 1.5f}) {
+    if (!clipped_repaint(scale)) {
+      std::fprintf(stderr, "Clipped repaint differs from full draw at %.2fx\n", double(scale));
+      ok = false;
+    }
+  }
   return ok ? 0 : 1;
 }

@@ -261,15 +261,25 @@ void paint_mask(Fl_Graphics_Driver& driver, const Rect& bounds, const Rect& phys
                 float scale, const Key& key, bool cacheable, const Sample& sample,
                 bool flip_x = false, bool flip_y = false) {
   if (physical.w <= 0 || physical.h <= 0) return;
-  if (physical.w <= tile_side && physical.h <= tile_side) {
-    const Bytes& alpha = masks().get(key, cacheable, sample);
+  const bool small = physical.w <= tile_side && physical.h <= tile_side;
+  const bool reusable = small && cacheable && std::size_t(physical.w) * physical.h <= max_cache_mask_bytes;
+  if (reusable) {
+    if (!fl_not_clipped(bounds.x, bounds.y, bounds.w, bounds.h)) return;
+    const Bytes& alpha = masks().get(key, true, sample);
+    composite(driver, bounds, key, alpha, flip_x, flip_y);
+    return;
+  }
+
+  const Rect clip = clipped_bounds(bounds);
+  if (clip.w <= 0 || clip.h <= 0) return;
+  if (small && clip.x == bounds.x && clip.y == bounds.y && clip.w == bounds.w && clip.h == bounds.h) {
+    const Bytes& alpha = masks().get(key, false, sample);
     composite(driver, bounds, key, alpha, flip_x, flip_y);
     return;
   }
 
   // Cut on logical edges and derive both physical edges from the same
   // mapping as the whole shape. This keeps adjacent tiles pixel-aligned.
-  const Rect clip = clipped_bounds(bounds);
   const int step = int((std::max)(1.0, (std::min)(double((std::max)(clip.w, clip.h)),
                                                  tile_side / double(scale))));
   for (int y = 0; y < clip.h; y += step) {
